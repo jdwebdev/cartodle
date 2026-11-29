@@ -71,6 +71,8 @@ button:disabled { opacity:.45; cursor:not-allowed; }
 .direction .ref-number { flex:none; min-width:68px; }
 .arrow-btn { width:68px; height:40px; padding:0; display:flex; align-items:center; justify-content:center; }
 .filters-toggle { display:none; }
+.toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:50; max-width:90vw; padding:9px 16px; border-radius:999px; background:#000000; border:1px solid #555a75; color:#ffffff; font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s; }
+.toast.show { opacity:1; visibility:visible; }
 html { -webkit-text-size-adjust:100%; }
 /* Les couleurs (bordures de groupes, pastilles, types) sont fixes : pas d'ajustement automatique par le navigateur. */
 *, *::before, *::after { forced-color-adjust:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -516,6 +518,7 @@ span.c-fb { cursor:default; }
   </nav>
   <button id="resetBtn">Réinitialiser</button>
 </header>
+<div id="toast" class="toast" role="status"></div>
 <main id="viewCartodle">
   <button id="filtersToggle" class="filters-toggle" aria-expanded="true" aria-controls="filtersPanel">
     <span id="filtersSummary" class="summary"></span>
@@ -1024,6 +1027,7 @@ function render() {
       // Garde la liste où elle est (pas de recentrage sur le candidat médian après un clic).
       const box=$("results"), top=box.scrollTop;
       state.ref=p.num;
+      copyName(p.displayName);
       keepScroll=true; startCenter=false;
       render();
       keepScroll=false;
@@ -1117,6 +1121,36 @@ document.addEventListener("click", e => {
   if (hit) hit.classList.toggle("show");
 });
 
+// Copie dans le presse-papier : à appeler pendant un toucher ou un clic (exigence d'iOS).
+// execCommand d'abord : navigator.clipboard n'existe pas en HTTP (accès par l'adresse du réseau local).
+function copyText(text) {
+  const previous=document.activeElement;
+  const area=document.createElement("textarea");
+  area.value=text;
+  area.readOnly=true; // évite l'ouverture du clavier
+  area.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+  document.body.appendChild(area);
+  area.focus({preventScroll:true});
+  area.select();
+  area.setSelectionRange(0,text.length);
+  let done=false;
+  try { done=document.execCommand("copy"); } catch(e) {}
+  area.remove();
+  if(previous && previous!==document.body && previous.isConnected) previous.focus({preventScroll:true});
+  if(done) return Promise.resolve(true);
+  return navigator.clipboard ? navigator.clipboard.writeText(text).then(()=>true,()=>false) : Promise.resolve(false);
+}
+let toastTimer=0;
+function copyName(name) {
+  copyText(name).then(ok=>{
+    const toast=$("toast");
+    toast.textContent=ok ? name+" copié" : "Copie impossible";
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>toast.classList.remove("show"),1400);
+  });
+}
+
 function validateTurn() {
   const n=state.ref;
   let lo=state.lo,hi=state.hi;
@@ -1130,7 +1164,11 @@ function validateTurn() {
   // Sélectionne automatiquement la ligne du milieu des résultats (comme un clic).
   const matching=state.pokemon.filter(matches)
     .sort((a,b)=>a.num-b.num || a.displayName.localeCompare(b.displayName,"fr"));
-  if(matching.length) state.ref=matching[Math.floor(matching.length/2)].num;
+  if(matching.length) {
+    const chosen=matching[Math.floor(matching.length/2)];
+    state.ref=chosen.num;
+    copyName(chosen.displayName);
+  }
   setFiltersOpen(false); // mobile : referme les filtres et affiche le listing
   render();
 }
