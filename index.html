@@ -136,6 +136,8 @@ input[type="number"] {
   background:#161926; position:relative; overflow-anchor:none;
 }
 #validateBtn { margin-top:2px; padding:8px; font-size:14px; }
+#undoBtn { margin-top:6px; padding:6px; font-size:13px; }
+#undoBtn:disabled { opacity:.4; cursor:default; }
 header { display:flex; align-items:center; gap:8px; }
 .tabs { display:flex; gap:4px; margin:0 auto 0 0; }
 .tab { padding:3px 12px; font-size:13px; background:transparent; border-color:transparent; color:var(--muted); }
@@ -574,6 +576,7 @@ span.c-fb { cursor:default; }
     </section>
 
     <button id="validateBtn" class="primary full">Valider le tour</button>
+    <button id="undoBtn" class="full" disabled>↶ Annuler le dernier tour</button>
   </aside>
 
   <section class="panel results-panel">
@@ -1154,6 +1157,31 @@ function copyName(name) {
   });
 }
 
+// Historique des tours : l'état (intervalle, n°, direction, filtres) tel qu'il était à chaque validation.
+const turns=[];
+const FILTER_SELECTS=["extMin","extMax","hpMin","hpMax","rarityMin","rarityMax"];
+function snapshot() {
+  return { ref:state.ref, lo:state.lo, hi:state.hi, direction:state.direction, showOthers:state.showOthers,
+    types:[...state.selectedTypes], stages:[...state.selectedStages], selects:FILTER_SELECTS.map(id=>$(id).value) };
+}
+function updateUndo() {
+  $("undoBtn").disabled=!turns.length;
+  $("undoBtn").textContent="↶ Annuler le dernier tour"+(turns.length?" ("+turns.length+")":"");
+}
+function undoTurn() {
+  const s=turns.pop();
+  if(!s) return;
+  state.ref=s.ref;state.lo=s.lo;state.hi=s.hi;state.direction=s.direction;
+  state.showOthers=s.showOthers;$("showOthers").checked=s.showOthers;
+  state.selectedTypes=new Set(s.types);state.selectedStages=new Set(s.stages);
+  FILTER_SELECTS.forEach((id,i)=>{ $(id).value=s.selects[i]; });
+  paintRarity($("rarityMin"));paintRarity($("rarityMax"));
+  $("lowerBtn").classList.toggle("selected",s.direction==="lower");
+  $("higherBtn").classList.toggle("selected",s.direction==="higher");
+  startCenter=true; // recentre le listing sur le n° rétabli
+  updateUndo();renderTypeFilter();renderStageFilter();render();
+}
+
 function validateTurn() {
   const n=state.ref;
   let lo=state.lo,hi=state.hi;
@@ -1163,6 +1191,7 @@ function validateTurn() {
     alert("Il n’y a plus de Pokémon dans cette direction.");
     return;
   }
+  turns.push(snapshot()); updateUndo();
   state.lo=lo;state.hi=hi;
   // Sélectionne automatiquement la ligne du milieu des résultats (comme un clic).
   const matching=state.pokemon.filter(matches)
@@ -1189,6 +1218,7 @@ setFiltersOpen(true);
 
 function reset() {
   startCenter=true;
+  turns.length=0;updateUndo();
   state.ref=511;state.lo=1;state.hi=1025;state.direction="lower";
   state.selectedTypes=new Set(TCG);state.selectedStages=new Set(STAGES);
   state.showOthers=false;
@@ -1211,6 +1241,7 @@ $("higherBtn").onclick=()=>{
   $("lowerBtn").classList.remove("selected");
 };
 $("validateBtn").onclick=validateTurn;
+$("undoBtn").onclick=undoTurn;
 $("resetBtn").onclick=reset;
 // Toute action sur les filtres met fin au centrage sur le n° de départ (sauf l'ouverture / fermeture du panneau).
 document.querySelector("aside").addEventListener("click",e=>{ if(!e.target.closest("#filtersToggle")) startCenter=false; },true);
