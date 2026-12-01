@@ -393,6 +393,9 @@ span.c-fb { cursor:default; }
 .x-pill.on { color:var(--accent); border-color:transparent; background:linear-gradient(var(--soft),var(--soft)) padding-box, var(--accent-img) border-box; background-size:100% 100%; }
 .x-pill:disabled { opacity:.35; filter:grayscale(1); cursor:default; }
 .x-edit { margin-top:10px; }
+.x-btns { margin-top:8px; }
+.x-ban { color:#ff8b8b; }
+.x-group.rejected .x-chip { text-decoration:line-through; }
 .x-locknote:empty { display:none; }
 .x-locknote { margin:6px 0 0; }
 .x-result-panel.stale #xOut { opacity:.4; }
@@ -1566,7 +1569,7 @@ const CTYPES = [1,1,1,10,10,970,4,4,292,1,1,1,1,1,257,72,72,328,192,192,64,72,14
 const Connexions = (() => {
   const { baseName, byName, norm, genOf } = Voisins;
   const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
-  const DEMO = ["Balignon", "Riolu", "Évoli", "Flambino", "Boguérisse", "Yanma", "Aquali", "Galvagla",
+  const DEMO = ["Balignon", "Riolu", "Voltali", "Flambino", "Boguérisse", "Yanma", "Aquali", "Galvagla",
                 "Entei", "Brutalibré", "Noctali", "Paragruel", "Dofin", "Bruyverne", "Phyllali", "Arrozard"];
   // Couleurs des groupes proposés. Le vert (#3ddc84) est réservé aux groupes confirmés.
   const COLORS = ["#7b8cff", "#ffd60a", "#f95587", "#38bdf8"];
@@ -1630,8 +1633,9 @@ const Connexions = (() => {
   }
   
   // Cherche les découpages de la grille avec le plus de groupes connus : 4, sinon 3 (le dernier est « non identifié »), etc.
-  function solveGrid(pokes, famName, cap = 20000, exclude = new Set()) {
-    const n = pokes.length, cands = candidateGroups(pokes, famName, exclude);
+  // banned = groupes de 4 signalés faux (masques) ; fullGrid : les 4 Pokémon laissés de côté forment forcément un groupe.
+  function solveGrid(pokes, famName, cap = 20000, exclude = new Set(), banned = new Set(), fullGrid = false) {
+    const n = pokes.length, cands = candidateGroups(pokes, famName, exclude).filter(g => !banned.has(g.mask));
     const byMin = Array.from({ length: n }, () => []);
     cands.forEach(g => byMin[g.members[0]].push(g));
     for (let K = 4; K >= 1; K--) {
@@ -1639,7 +1643,7 @@ const Connexions = (() => {
       const chosen = [];
       (function dfs(i, used, skipped) {
         if (capped) return;
-        if (i === n) { if (chosen.length === K) sols.push(chosen.slice()); if (sols.length >= cap) capped = true; return; }
+        if (i === n) { if (chosen.length === K && !(fullGrid && banned.has(((1 << n) - 1) & ~used))) sols.push(chosen.slice()); if (sols.length >= cap) capped = true; return; }
         if (used & (1 << i)) { dfs(i + 1, used, skipped); return; }
         if (chosen.length < K) {
           for (const g of byMin[i]) {
@@ -1724,6 +1728,7 @@ const Connexions = (() => {
   gridEl.addEventListener("input", e => {
     const i = inputs.indexOf(e.target);
     if (i >= 0) locked = locked.filter(l => !l.members.includes(i));
+    if (i >= 0) rejected = rejected.filter(r => !r.includes(i));
     refreshInfo(true);
     updateLockNote();
   });
@@ -1736,7 +1741,8 @@ const Connexions = (() => {
 
   // ----- Résultat -----
   let locked = [];        // groupes confirmés dans le jeu : { members (indices dans la grille de 16), labels, keys }
-  let registry = [];      // groupes proposés à l'écran, pour les boutons « Confirmer »
+  let rejected = [];      // groupes signalés faux : tableaux de 4 indices (grille de 16)
+  let registry = [];      // groupes proposés à l'écran, pour les boutons « Confirmer » et « Groupe incorrect »
   let lastRem = [];       // indices (dans la grille de 16) des Pokémon encore en jeu lors du dernier calcul
   let gridNames = [];     // les 16 noms
   let gridFeats = [];     // leurs caractéristiques
@@ -1748,10 +1754,15 @@ const Connexions = (() => {
   // Une seule règle : un bouton. Plusieurs règles possibles : on choisit laquelle est la bonne.
   const lockBtn = g => {
     const id = registry.push(g) - 1;
-    if (g.labels.length < 2) return `<button type="button" class="x-act" data-lock="${id}">Confirmer ce groupe</button>`;
+    const ban = `<button type="button" class="x-act x-ban" data-ban="${id}">✕ Groupe incorrect</button>`;
+    if (g.labels.length < 2) return `<div class="x-gp x-btns"><button type="button" class="x-act" data-lock="${id}">Confirmer ce groupe</button>${ban}</div>`;
     return `<div class="x-gp x-choose"><span class="x-hint">Confirmer avec la règle :</span>` +
-      g.labels.map((l, k) => `<button type="button" class="x-act" data-lock="${id}" data-k="${k}">${esc(l)}</button>`).join("") + `</div>`;
+      g.labels.map((l, k) => `<button type="button" class="x-act" data-lock="${id}" data-k="${k}">${esc(l)}</button>`).join("") + `</div><div class="x-gp x-btns">${ban}</div>`;
   };
+  const rejectedCard = (r, k) => `<div class="x-group rejected"><i class="x-bar" style="background-image:${solid("#ff6b6b")}"></i>
+    <div class="x-gp">${chips(r, gridNames)}</div>
+    <button type="button" class="x-act" data-unban="${k}">Rétablir</button></div>`;
+  const sameSet = (a, b) => a.length === b.length && a.every(i => b.includes(i));
   const groupCard = (g, color, names) => `<div class="x-group" style="--gc-tint:${color}2a"><i class="x-bar" style="background-image:${solid(color)}"></i>
     <div class="x-gt">${g.labels.map(esc).join(" · ")}</div>
     <div class="x-gp">${chips(g.members, names)}</div>${lockBtn(g)}</div>`;
@@ -1775,6 +1786,15 @@ const Connexions = (() => {
   const isRare = isRareKey;
   const catLabel = k => { const u = UNVERIFIED.find(x => x.key === k); return u ? u.label : labelOf(k, famName); };
 
+  // Un critère vérifié par plus de 4 Pokémon de la grille ne peut pas être la règle d’un groupe
+  // (génération, première lettre, longueur du nom, famille, place dans la famille, 300 PV, type de carte ; pas les sortes de cartes : ex, GX, V…).
+  const STRICT = /^(gen:|letter:|fam:|place:|short$|long$|hp300$|ctype:)/;
+  function overfullKeys() {
+    const count = new Map();
+    gridFeats.forEach(f => { if (f) criteriaOf(f).forEach(k => { if (STRICT.test(k)) count.set(k, (count.get(k) || 0) + 1); }); });
+    return [...count].filter(([, n]) => n > 4).map(([k]) => k);
+  }
+
   // Pastilles : on touche 4 Pokémon, puis la règle du groupe. Un Pokémon déjà dans un groupe confirmé est grisé.
   function pillBlockHtml() {
     const sel = [...picked], taken = new Set(locked.flatMap(l => l.members));
@@ -1787,14 +1807,17 @@ const Connexions = (() => {
       sel.forEach(i => { const ks = criteriaOf(gridFeats[i]); shared = shared ? shared.filter(k => ks.includes(k)) : ks; });
       // Règles du jeu non encore confirmées ; une seule règle « plus rare » par grille.
       const rareUsed = [...used].some(isRare);
-      shared = shared.filter(k => !used.has(k) && !(isRare(k) && rareUsed)); // une règle déjà utilisée par un groupe confirmé n'est plus proposée
-      const manual = UNVERIFIED.filter(u => !used.has(u.key) && !(u.rare && rareUsed) && !shared.includes(u.key));
+      const over = new Set(overfullKeys());
+      shared = shared.filter(k => !used.has(k) && !over.has(k) && !(isRare(k) && rareUsed)); // une règle déjà utilisée par un groupe confirmé n'est plus proposée
+      const manual = UNVERIFIED.filter(u => !used.has(u.key) && !(u.rare && rareUsed) && !over.has(u.key) && !shared.includes(u.key));
       h += `<p class="x-sub">Règles communes à ces 4 Pokémon (vérifiées) :</p><div class="x-gp">` +
         (shared.length ? shared.map(k => `<button type="button" class="x-act" data-cat="${esc(k)}">${esc(labelOf(k, famName))}</button>`).join("")
                        : `<span class="x-hint">Aucune règle vérifiable en commun.</span>`) + `</div>` +
         `<p class="x-sub">Autres règles du jeu (non vérifiables ici, à choisir vous-même) :</p><div class="x-gp">` +
         manual.map(u => `<button type="button" class="x-act x-act2" data-cat="${u.key}">${esc(u.label)}</button>`).join("") +
-        `<button type="button" class="x-act x-act2" data-cat="other">Autre règle</button></div>`;
+        `<button type="button" class="x-act x-act2" data-cat="other">Autre règle</button></div>` +
+        `<p class="x-sub">Ces 4 Pokémon ne forment pas un groupe :</p><div class="x-gp">` +
+        (rejected.some(r => sameSet(r, sel)) ? `<span class="x-hint">Groupe déjà écarté.</span>` : `<button type="button" class="x-act x-ban" data-banpick>✕ Groupe incorrect</button>`) + `</div>`;
     }
     return h + `<button type="button" class="x-act x-edit" data-edit>← Retour à la saisie</button>`;
   }
@@ -1854,18 +1877,23 @@ const Connexions = (() => {
     const feats = rem.map(i => gridFeats[i]);
     let h = "";
     if (locked.length) h += `<p class="x-sub">Groupes confirmés (${locked.length} sur 4)</p>` + locked.map(lockedCard).join("");
+    // Groupes écartés encore pertinents (leurs 4 Pokémon sont tous en jeu), traduits en masques sur les restants.
+    const banned = new Set(rejected.filter(r => r.every(i => rem.includes(i))).map(r => r.reduce((s, i) => s | (1 << rem.indexOf(i)), 0)));
+    // Liste des groupes écartés, toujours en bas, pour pouvoir en rétablir un.
+    const bannedList = () => rejected.length ? `<p class="x-sub">Groupes écartés (${rejected.length})</p>` + rejected.map(rejectedCard).join("") : "";
     const done = () => { $("xSummary").textContent = `${locked.length} confirmé${locked.length > 1 ? "s" : ""}`; };
 
     if (!n) {
       h += `<p class="x-head">${partial ? "Tous les Pokémon saisis sont dans des groupes confirmés." : "Grille résolue : les 4 groupes sont confirmés."}</p>`;
-      done(); showMessage(h, false); setOpen(false); return;
+      done(); showMessage(h + bannedList(), false); setOpen(false); return;
     }
     const used = new Set(locked.flatMap(l => l.keys || []));
-    const res = solveGrid(feats, famName, undefined, used);
+    const res = solveGrid(feats, famName, undefined, new Set([...used, ...overfullKeys()]), banned, !partial);
     if (!res.K) {
-      if (n === 4) h += `<p class="x-sub">${partial ? "Aucune règle connue en commun pour ces 4 Pokémon :" : "Dernier groupe, par élimination :"}</p>` + unknownCard([0, 1, 2, 3], remNames);
-      else h += `<p class="x-err">Aucun groupe de 4 ne partage une règle connue parmi les ${n} Pokémon restants. Vérifiez les noms${locked.length ? " ou retirez un groupe confirmé" : ""}.</p>`;
-      done(); showMessage(h, false); setOpen(false); return;
+      if (n === 4 && banned.has(15)) h += `<p class="x-err">Les 4 Pokémon restants sont dans vos groupes écartés : rétablissez-le ou retirez un groupe confirmé.</p>`;
+      else if (n === 4) h += `<p class="x-sub">${partial ? "Aucune règle connue en commun pour ces 4 Pokémon :" : "Dernier groupe, par élimination :"}</p>` + unknownCard([0, 1, 2, 3], remNames);
+      else h += `<p class="x-err">Aucun groupe de 4 ne partage une règle connue parmi les ${n} Pokémon restants. Vérifiez les noms${locked.length ? " ou retirez un groupe confirmé" : ""}${banned.size ? " ou rétablissez un groupe écarté" : ""}.</p>`;
+      done(); showMessage(h + bannedList(), false); setOpen(false); return;
     }
     const sols = res.solutions.slice().sort((a, b) => solCost(a) - solCost(b)), total = sols.length; // la plus vraisemblable d'abord
     const count = new Map();
@@ -1896,23 +1924,33 @@ const Connexions = (() => {
     if (partial && n % 4) h += `<p class="x-sub">Vous avez saisi ${n} Pokémon : ce n’est pas un multiple de 4, certains resteront hors groupe.</p>`;
     if (res.K < left) h += `<p class="x-sub">Les groupes « collection » et « autre règle » ne sont pas gérés : ils restent non identifiés.</p>`;
     $("xSummary").textContent = `${locked.length ? locked.length + " confirmé" + (locked.length > 1 ? "s · " : " · ") : ""}${res.K} groupe${res.K > 1 ? "s" : ""} sur ${left}`;
-    showMessage(h, false);
+    showMessage(h + bannedList(), false);
     setOpen(false); // mobile : referme la saisie et affiche le résultat
   }
 
+  function rejectGroup(members) { // members : indices dans la grille de 16
+    if (!rejected.some(r => sameSet(r, members))) rejected.push(members.slice());
+    picked = new Set();
+    solve();
+  }
   function lockGroup(members, labels, keys = []) { // members : indices dans la grille de 16
     locked.push({ members, labels, keys });
+    rejected = rejected.filter(r => !sameSet(r, members));
     solve(); // recalcul avec les Pokémon restants
   }
   $("viewConnexions").addEventListener("click", e => {
     const lock = e.target.closest("[data-lock]"), un = e.target.closest("[data-unlock]"),
-          pill = e.target.closest("[data-pill]"), cat = e.target.closest("[data-cat]"), edit = e.target.closest("[data-edit]");
-    if (!solvedMode && (lock || un || cat)) return; // résultat obsolète : il faut relancer « Résoudre »
+          pill = e.target.closest("[data-pill]"), cat = e.target.closest("[data-cat]"), edit = e.target.closest("[data-edit]"),
+          ban = e.target.closest("[data-ban]"), banPick = e.target.closest("[data-banpick]"), unban = e.target.closest("[data-unban]");
+    if (!solvedMode && (lock || un || cat || ban || banPick || unban)) return; // résultat obsolète : il faut relancer « Résoudre »
     if (lock) {
       const g = registry[+lock.dataset.lock], k = lock.dataset.k, mem = g.members.map(i => lastRem[i]);
       if (k !== undefined) lockGroup(mem, [g.labels[+k]], [g.keys[+k]]); // règle choisie parmi plusieurs
       else lockGroup(mem, g.labels, g.keys || []);
     } else if (un) { locked.splice(+un.dataset.unlock, 1); solve(); }
+    else if (ban) rejectGroup(registry[+ban.dataset.ban].members.map(i => lastRem[i]));
+    else if (banPick) rejectGroup([...picked]);
+    else if (unban) { rejected.splice(+unban.dataset.unban, 1); solve(); }
     else if (pill && !pill.disabled) {
       const i = +pill.dataset.pill;
       if (picked.has(i)) picked.delete(i); else if (picked.size < 4) picked.add(i);
@@ -1934,7 +1972,7 @@ const Connexions = (() => {
   }
   function resetAll() {
     inputs.forEach(inp => { inp.value = ""; });
-    locked = []; solvedMode = false; picked = new Set(); refreshInfo(); clearResults(); renderPills(); setOpen(true);
+    locked = []; rejected = []; solvedMode = false; picked = new Set(); refreshInfo(); clearResults(); renderPills(); setOpen(true);
   }
   $("xToggle").onclick = () => setOpen(!document.body.classList.contains("x-open"));
   document.addEventListener("keydown", e => {
@@ -1942,7 +1980,7 @@ const Connexions = (() => {
   });
   $("xGo").onclick = solve;
   $("xReset").onclick = resetAll;
-  $("xDemo").onclick = () => { DEMO.forEach((n, i) => { inputs[i].value = n; }); locked = []; refreshInfo(); solve(); };
+  $("xDemo").onclick = () => { DEMO.forEach((n, i) => { inputs[i].value = n; }); locked = []; rejected = []; refreshInfo(); solve(); };
 
   clearResults();
   setOpen(true);
