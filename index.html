@@ -1818,8 +1818,8 @@ const Connexions = (() => {
   const catLabel = k => { const u = UNVERIFIED.find(x => x.key === k); return u ? u.label : labelOf(k, famName); };
 
   // Un critère vérifié par plus de 4 Pokémon de la grille ne peut pas être la règle d’un groupe
-  // (génération, première lettre, longueur du nom, famille, place dans la famille, 300 PV, type de carte ; pas les sortes de cartes : ex, GX, V…).
-  const STRICT = /^(gen:|letter:|fam:|place:|short$|long$|hp300$|ctype:)/;
+  // (génération, première lettre, longueur du nom, famille, place dans la famille, 300 PV ; pas les types ni les sortes de cartes : un Pokémon en cumule souvent plusieurs).
+  const STRICT = /^(gen:|letter:|fam:|place:|short$|long$|hp300$)/;
   function overfullKeys() {
     const count = new Map();
     gridFeats.forEach(f => { if (f) criteriaOf(f).forEach(k => { if (STRICT.test(k)) count.set(k, (count.get(k) || 0) + 1); }); });
