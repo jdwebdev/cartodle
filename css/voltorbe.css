@@ -1,0 +1,40 @@
+/* Vue Voltorbataille */
+#viewVoltorb { display:flex; flex-direction:column; align-items:center; overflow:auto; max-width:520px; width:100%; margin:0 auto; }
+body:not([data-view="voltorb"]) #viewVoltorb { display:none; }
+.f-panel { width:100%; }
+.f-board { margin:8px 0; padding:10px; border:3px solid transparent; border-radius:18px; background-repeat:repeat,no-repeat,no-repeat; background-size:14px 14px,100% 100%,100% 100%; background-origin:padding-box,padding-box,border-box; background-clip:padding-box,padding-box,border-box; }
+.f-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+.f-rail { z-index:0; background-size:100% 100%; background-repeat:no-repeat; }
+.f-rail.is-row { height:6px; align-self:center; }
+.f-rail.is-col { width:6px; justify-self:center; }
+.f-cell { --tx:#0d3a22; aspect-ratio:1/1; min-width:0; padding:0; display:block; border:0; border-radius:0; background:transparent; position:relative; z-index:1; }
+.f-tl { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; }
+.f-tx { position:absolute; left:0; top:0; width:100%; height:100%; padding-bottom:7%; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; line-height:1.1; }
+.f-p, .f-s, .f-star { color:transparent; text-shadow:0 0 0 var(--tx); }
+.f-p { font-size:15px; font-weight:800; }
+.f-big { font-size:26px; }
+.f-s { font-size:9px; opacity:.85; white-space:nowrap; }
+.f-star { position:absolute; top:1px; right:4px; font-size:11px; text-shadow:0 0 0 #ffd24a; }
+.f-clue { position:relative; z-index:1; aspect-ratio:1/1; min-width:0; background-size:100% 100%; background-repeat:no-repeat; }
+.f-in { border:0; background:transparent; padding:0; margin:0; text-align:center; font:inherit; font-weight:800; min-width:0; width:100%; color:transparent; border-radius:0; }
+.f-in.p { position:absolute; left:0; top:6%; height:44%; font-size:18px; caret-color:#2b2a26; text-shadow:0 0 0 #2b2a26; }
+.f-in.p::placeholder { color:transparent; text-shadow:0 0 0 #b9b9b9; }
+.f-in.v { width:18px; height:100%; font-size:16px; caret-color:#fff; text-shadow:0 0 0 #fff; }
+.f-in.v::placeholder { color:transparent; text-shadow:0 0 0 #ffffffa0; }
+.f-in:focus { outline:2px solid #14261c; outline-offset:-2px; border-radius:6px; }
+.f-clue-v { position:absolute; left:0; right:0; top:57%; height:30%; display:flex; align-items:center; justify-content:center; gap:3px; }
+.f-vi { width:16px; height:16px; flex:none; }
+.f-mode { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:4px 0; }
+.f-mode button { width:38px; padding:5px 0; font-size:14px; }
+.f-advice { margin:8px 0; font-size:13px; line-height:1.5; }
+.f-advice b { color:var(--accent); }
+.f-advice .small { display:block; margin-top:2px; }
+@media(max-width:470px) {
+  #viewVoltorb { padding:7px; }
+  .f-board { padding:7px; }
+  .f-grid { gap:4px; }
+  .f-p { font-size:13px; }
+  .f-big { font-size:22px; }
+  .f-in.p { font-size:16px; }
+  .f-s { font-size:8.5px; }
+}
