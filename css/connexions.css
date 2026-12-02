@@ -42,9 +42,6 @@
 .x-locknote:empty { display:none; }
 .x-locknote { margin:6px 0 0; }
 .x-result-panel.stale #xOut { opacity:.4; }
-.x-pickbtn { cursor:pointer; color:var(--text); }
-.x-pickbtn.on { color:var(--accent); border-color:transparent; background:linear-gradient(var(--soft),var(--soft)) padding-box, var(--accent-img) border-box; background-size:100% 100%; }
-.x-pick { margin-top:14px; padding-top:6px; border-top:1px solid var(--border); }
 .x-opt { margin-top:10px; padding-top:4px; border-top:1px solid var(--border); }
 @media(max-width:760px) {
   .x-view .x-input-panel { display:none; }
@@ -61,5 +58,4 @@
   .x-pillgrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .x-pill { min-height:44px; font-size:14px; }
   .x-act { padding:9px 14px; font-size:14px; }
-  .x-pickbtn { padding:7px 12px; font-size:14px; }
 }

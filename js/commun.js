@@ -62,17 +62,4 @@ const TYPE_FR = {
   ice:"Glace",bug:"Insecte",stellar:"Stellaire"
 };
 
-const MAP_TCG_TO_GAME = {
-  "Plante":["grass","bug","poison"],
-  "Feu":["fire"],
-  "Eau":["water","ice"],
-  "Électrique":["electric"],
-  "Psy":["psychic","ghost","poison","fairy"],
-  "Combat":["fighting","rock","ground"],
-  "Incolore":["normal","flying","dragon"],
-  "Obscurité":["dark","poison"],
-  "Métal":["steel"],
-  "Dragon":["dragon"],
-  "Fée":["fairy"]
-};
 const $ = id => document.getElementById(id);

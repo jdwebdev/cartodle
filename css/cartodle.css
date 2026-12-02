@@ -109,7 +109,7 @@ button.pokemon-cards:hover { border-color:rgba(130,140,200,.4); }
   .type-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .arrow-btn { width:96px; height:42px; }
   .filter-line { margin-top:4px; }
-  select, input[type="number"], .rarity-line select { font-size:16px; padding:4px 8px; }
+  select, .rarity-line select { font-size:16px; padding:4px 8px; }
   .type-chip { min-height:30px; font-size:14px; }
   .stage-chip { font-size:12px; padding:6px 2px; }
   .type-actions button { font-size:13px; padding:5px 2px; }

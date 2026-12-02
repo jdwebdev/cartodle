@@ -24,8 +24,6 @@ body:not([data-view="voltorb"]) #viewVoltorb { display:none; }
 .f-in:focus { outline:2px solid #14261c; outline-offset:-2px; border-radius:6px; }
 .f-clue-v { position:absolute; left:0; right:0; top:57%; height:30%; display:flex; align-items:center; justify-content:center; gap:3px; }
 .f-vi { width:16px; height:16px; flex:none; }
-.f-mode { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:4px 0; }
-.f-mode button { width:38px; padding:5px 0; font-size:14px; }
 .f-advice { margin:8px 0; font-size:13px; line-height:1.5; }
 .f-advice b { color:var(--accent); }
 .f-advice .small { display:block; margin-top:2px; }

@@ -69,10 +69,6 @@ select {
   color:var(--text); border-radius:5px; padding:3px 4px; font:inherit; font-size:12px;
 }
 select { text-overflow:ellipsis; }
-input[type="number"] {
-  width:100%; min-width:0; border:1px solid var(--border); background:var(--btn);
-  color:var(--text); border-radius:5px; padding:3px 6px; font:inherit; font-size:12px;
-}
 header { display:flex; align-items:center; gap:8px; }
 .tabs { display:flex; gap:4px; margin:0 auto 0 0; }
 .tab { padding:3px 12px; font-size:13px; background:transparent; border-color:transparent; color:var(--muted); }

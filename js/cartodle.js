@@ -40,7 +40,6 @@ function cardsOf(num, lo, hi, hpLo, hpHi, typeMask, stageMask) {
   }
   return out;
 }
-const cardCount = (num, lo, hi, hpLo, hpHi, typeMask, stageMask) => cardsOf(num, lo, hi, hpLo, hpHi, typeMask, stageMask).length;
 // Masque des types JCC cochés (même ordre que TCG).
 const typeMaskNow = () => TCG.reduce((m, t, i) => state.selectedTypes.has(t) ? m | (1 << i) : m, 0);
 // Masque des stades cochés (même ordre que STAGES).
