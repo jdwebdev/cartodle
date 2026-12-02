@@ -310,7 +310,6 @@ function tcgBadge(t) {
 // Sous-liste : les cartes de l'espèce qui passent les filtres actuels (nom, type, PV, extension ; stade s'il diffère de celui du Pokémon).
 function buildCardSub(p) {
   const list=cardsListNow(p.num), base=frNameOf(p.num), normal=STAGES.indexOf(p.stage);
-  const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
   const div=document.createElement("div");
   div.className="card-sub";
   div.innerHTML='<div class="cs-row cs-head"><span>Nom</span><span>Type</span><span>PV</span><span class="cs-rar-h">Rar.</span><span>Extension</span></div>'+

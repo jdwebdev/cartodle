@@ -5,8 +5,6 @@
 // est le début d'un autre : Pohm / Pohmotte, Draco / Dracolosse…) ----------
 // Les listes #vNames et #xNames restent dans la page comme simples réservoirs de noms ; le menu est dessiné par l'application.
 (function nameSuggest() {
-  const nz = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’‘`]/g, "'").toLowerCase().trim();
-  const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
   const box = document.createElement("div"); box.className = "sug"; box.hidden = true; document.body.appendChild(box);
   let cur = null, group = null, listId = null, items = [], hi = -1;
   const names = id => [...document.querySelectorAll("#" + id + " option")].map(o => o.value);
@@ -26,11 +24,11 @@
     const on = box.querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest" });
   }
   function update() {
-    const key = nz(cur.value);
-    items = key ? names(listId).filter(n => nz(n).includes(key)) : [];
-    const rank = n => { const k = nz(n); return k === key ? 0 : k.startsWith(key) ? 1 : 2; };
+    const key = normName(cur.value);
+    items = key ? names(listId).filter(n => normName(n).includes(key)) : [];
+    const rank = n => { const k = normName(n); return k === key ? 0 : k.startsWith(key) ? 1 : 2; };
     items.sort((x, y) => rank(x) - rank(y)); // exact, puis début de nom, puis le reste (ordre du Pokédex conservé)
-    if (items.length === 1 && nz(items[0]) === key) items = []; // nom déjà complet et seul : rien à proposer
+    if (items.length === 1 && normName(items[0]) === key) items = []; // nom déjà complet et seul : rien à proposer
     hi = -1;
     if (!items.length) { hide(); return; }
     box.hidden = false; render(); place();
@@ -70,7 +68,6 @@
 // ---------- Touches Entrée et Tab : complètent le nom avec le premier choix de la liste ----------
 // S'applique aux champs « Nom » de Voisins et aux 16 champs de Connexions (même liste de suggestions que le navigateur).
 (function enterToComplete() {
-  const normName = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘`]/g, "'").toLowerCase().trim();
   function attach(inputs, listId) {
     const read = () => [...document.querySelectorAll("#" + listId + " option")].map(o => ({ name: o.value, n: normName(o.value) }));
     const all = read(); // liste complète au chargement : sert à reconnaître un nom déjà complet

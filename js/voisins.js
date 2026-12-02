@@ -11,16 +11,13 @@ const Voisins = (() => {
   const LABEL = Object.fromEntries(VTYPES);
   const DEMO_NAMES = ["Némélios","Mentali","Pyroli","Magmar","Tétarte","Malvalame","Feuforêve","Mesmérella","Abra"];
 
-  const norm = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g,"")
-    .replace(/[’‘`]/g,"'").toLowerCase().trim();
-  const esc = s => String(s).replace(/[&<>"]/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
   const genOf = n => n<=151?1:n<=251?2:n<=386?3:n<=493?4:n<=649?5:n<=721?6:n<=809?7:n<=905?8:9;
 
   // Index des noms (1082 entrées : espèces + formes régionales).
   const byName = new Map();
   const baseName = new Map();
   POKEDEX.forEach(r => {
-    byName.set(norm(r[1]), r);
+    byName.set(normName(r[1]), r);
     if (!baseName.has(r[0]) || r[1].length < baseName.get(r[0]).length) baseName.set(r[0], r[1]);
   });
   const names = [...byName.keys()];
@@ -144,7 +141,7 @@ const Voisins = (() => {
 
   // Remplit une carte dès que le nom saisi correspond exactement à un Pokémon.
   function autofill(row, onInput) {
-    const key = norm(field(row,"name").value);
+    const key = normName(field(row,"name").value);
     const r = byName.get(key);
     if (!r) return;
     if (onInput && prefixOfOther.has(key)) return; // ex. « Sabelette » : on attend la suite
@@ -166,7 +163,7 @@ const Voisins = (() => {
       const g = f => field(row, f).value;
       const types = [...new Set(rowTypes[i].filter(Boolean))];
       return { name: g("name").trim() || `Carte ${i+1}`, types, gen: g("gen"),
-               lin: norm(g("lin")), linRaw: g("lin").trim() };
+               lin: normName(g("lin")), linRaw: g("lin").trim() };
     });
   }
 
@@ -287,7 +284,7 @@ const Voisins = (() => {
     $("vSummary").textContent = "";
   }
   function fillDemo() {
-    DEMO_NAMES.forEach((n, i) => setRow(rowsEl.children[i], fromEntry(byName.get(norm(n)))));
+    DEMO_NAMES.forEach((n, i) => setRow(rowsEl.children[i], fromEntry(byName.get(normName(n)))));
     updateDeg();
   }
 
@@ -309,5 +306,5 @@ const Voisins = (() => {
   rowTypes.forEach((_, i) => renderTypes(i)); // emplacements / bouton « + Type » dès l'arrivée
   updateDeg(); // les 9 cartes démarrent vides ; le bouton « Exemple » les remplit
   setOpen(true);
-  return { readCards, shared, solveCards, genOf, fromEntry, byName, norm, baseName, reset: resetAll };
+  return { readCards, shared, solveCards, genOf, fromEntry, byName, baseName, reset: resetAll };
 })();

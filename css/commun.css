@@ -22,11 +22,13 @@ body {
   margin:0; background:var(--bg); color:var(--text);
   font:14px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;
   display:flex; flex-direction:column; overflow:hidden;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
 }
 header {
   flex:none; padding:6px 16px; background:#0c0e15; color:white;
   font-size:18px; font-weight:800; letter-spacing:.3px;
   border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:8px;
 }
 main {
   flex:1; min-height:0;
@@ -58,18 +60,15 @@ button:disabled { opacity:.45; cursor:not-allowed; }
 .toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:50; max-width:90vw; padding:9px 16px; border-radius:999px; background:#000000; border:1px solid #555a75; color:#ffffff; font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s; }
 .toast.show { opacity:1; visibility:visible; }
 html { -webkit-text-size-adjust:100%; }
-/* Les couleurs (bordures de groupes, pastilles, types) sont fixes : pas d'ajustement automatique par le navigateur. */
-*, *::before, *::after { forced-color-adjust:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-/* Pas de zoom au double appui (ni au pincement) sur toute la page, quel que soit l'élément touché */
-*, *::before, *::after { touch-action:manipulation; }
-body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+/* Les couleurs (bordures de groupes, pastilles, types) sont fixes : pas d'ajustement automatique par le navigateur.
+   Pas de zoom au double appui (ni au pincement) sur toute la page, quel que soit l'élément touché. */
+*, *::before, *::after { forced-color-adjust:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; touch-action:manipulation; }
 input, select, textarea { -webkit-user-select:text; user-select:text; }
 select {
   width:100%; min-width:0; border:1px solid var(--border); background:var(--btn);
   color:var(--text); border-radius:5px; padding:3px 4px; font:inherit; font-size:12px;
+  text-overflow:ellipsis;
 }
-select { text-overflow:ellipsis; }
-header { display:flex; align-items:center; gap:8px; }
 .tabs { display:flex; gap:4px; margin:0 auto 0 0; }
 .tab { padding:3px 12px; font-size:13px; background:transparent; border-color:transparent; color:var(--muted); }
 .tab.active { color:var(--accent); border-color:transparent; background:linear-gradient(var(--soft),var(--soft)) padding-box, var(--accent-img) border-box; background-size:100% 100%; }

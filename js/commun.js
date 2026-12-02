@@ -63,3 +63,7 @@ const TYPE_FR = {
 };
 
 const $ = id => document.getElementById(id);
+// Texte sûr à insérer dans du HTML.
+const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+// Nom ramené à une forme simple pour les recherches : sans accents, apostrophes droites, minuscules.
+const normName = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘`]/g, "'").toLowerCase().trim();

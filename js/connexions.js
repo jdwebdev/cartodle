@@ -2,8 +2,7 @@
 "use strict";
 
 const Connexions = (() => {
-  const { baseName, byName, norm, genOf } = Voisins;
-  const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+  const { baseName, byName, genOf } = Voisins;
   const DEMO = ["Balignon", "Riolu", "Voltali", "Flambino", "Boguérisse", "Yanma", "Aquali", "Galvagla",
                 "Entei", "Brutalibré", "Noctali", "Paragruel", "Dofin", "Bruyverne", "Phyllali", "Arrozard"];
   // Couleurs des groupes proposés. Le vert (#3ddc84) est réservé aux groupes confirmés.
@@ -134,10 +133,10 @@ const Connexions = (() => {
   // Caractéristiques d'une espèce (les formes régionales sont ramenées à leur espèce).
   function featuresOf(num) {
     const name = baseName.get(num);
-    return { num, name, gen: genOf(num), letter: norm(name)[0].toUpperCase(),
+    return { num, name, gen: genOf(num), letter: normName(name)[0].toUpperCase(),
              len: name.replace(/[-\s.'’]/g, "").length, family: LINEAGE[num - 1], place: +PLACE[num - 1], ctypes: CTYPES[num - 1], ckinds: CKINDS[num - 1], hp300: HP300[num - 1] === "1" };
   }
-  const speciesOf = text => { const r = byName.get(norm(text)); return r ? r[0] : null; };
+  const speciesOf = text => { const r = byName.get(normName(text)); return r ? r[0] : null; };
 
   // typing = true : on ne touche pas à la liste de suggestions pendant la frappe (la reconstruire alors qu'elle est ouverte
   // fait planter certains navigateurs mobiles) ; elle est mise à jour à la validation du champ.
