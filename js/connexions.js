@@ -77,7 +77,11 @@ const Connexions = (() => {
       const chosen = [];
       (function dfs(i, used, skipped) {
         if (capped) return;
-        if (i === n) { if (chosen.length === K && !(fullGrid && banned.has(((1 << n) - 1) & ~used))) sols.push(chosen.slice()); if (sols.length >= cap) capped = true; return; }
+        if (i === n) {
+          if (chosen.length === K && !(fullGrid && banned.has(((1 << n) - 1) & ~used))) sols.push(chosen.slice());
+          if (sols.length >= cap) capped = true;
+          return;
+        }
         if (used & (1 << i)) { dfs(i + 1, used, skipped); return; }
         if (chosen.length < K) {
           for (const g of byMin[i]) {
@@ -134,7 +138,8 @@ const Connexions = (() => {
   function featuresOf(num) {
     const name = baseName.get(num);
     return { num, name, gen: genOf(num), letter: normName(name)[0].toUpperCase(),
-             len: name.replace(/[-\s.'’]/g, "").length, family: LINEAGE[num - 1], place: +PLACE[num - 1], ctypes: CTYPES[num - 1], ckinds: CKINDS[num - 1], hp300: HP300[num - 1] === "1" };
+             len: name.replace(/[-\s.'’]/g, "").length, family: LINEAGE[num - 1], place: +PLACE[num - 1],
+             ctypes: CTYPES[num - 1], ckinds: CKINDS[num - 1], hp300: HP300[num - 1] === "1" };
   }
   const speciesOf = text => { const r = byName.get(normName(text)); return r ? r[0] : null; };
 
@@ -155,7 +160,10 @@ const Connexions = (() => {
       if (!num) { el.textContent = "Nom inconnu"; el.classList.add("err"); return; }
       if (seen.get(num) > 1) { el.textContent = "Déjà dans la grille"; el.classList.add("err"); return; }
       const f = featuresOf(num);
-      el.innerHTML = `Gén. ${f.gen} · ${f.letter} · ${f.len} lettres<br>${esc(famName(f.family))} · ${PLACE_LABEL[f.place].toLowerCase()}<br>Cartes : ${CTYPE_NAMES.filter((_, b) => f.ctypes & (1 << b)).join(", ")}${CKIND_NAMES.some((_, b) => f.ckinds & (1 << b)) || f.hp300 ? `<br>${[...CKIND_NAMES.filter((_, b) => f.ckinds & (1 << b)), ...(f.hp300 ? ["300 PV+"] : [])].join(", ")}` : ""}`;
+      const types = CTYPE_NAMES.filter((_, b) => f.ctypes & (1 << b)).join(", ");
+      const kinds = [...CKIND_NAMES.filter((_, b) => f.ckinds & (1 << b)), ...(f.hp300 ? ["300 PV+"] : [])];
+      el.innerHTML = `Gén. ${f.gen} · ${f.letter} · ${f.len} lettres<br>${esc(famName(f.family))} · ${PLACE_LABEL[f.place].toLowerCase()}` +
+        `<br>Cartes : ${types}${kinds.length ? `<br>${kinds.join(", ")}` : ""}`;
     });
   }
   // Modifier un Pokémon retire seulement le groupe confirmé qui le contient ; les autres groupes confirmés restent.
@@ -191,7 +199,8 @@ const Connexions = (() => {
     const ban = `<button type="button" class="x-act x-ban" data-ban="${id}">✕ Groupe incorrect</button>`;
     if (g.labels.length < 2) return `<div class="x-gp x-btns"><button type="button" class="x-act" data-lock="${id}">Confirmer ce groupe</button>${ban}</div>`;
     return `<div class="x-gp x-choose"><span class="x-hint">Confirmer avec la règle :</span>` +
-      g.labels.map((l, k) => `<button type="button" class="x-act" data-lock="${id}" data-k="${k}">${esc(l)}</button>`).join("") + `</div><div class="x-gp x-btns">${ban}</div>`;
+      g.labels.map((l, k) => `<button type="button" class="x-act" data-lock="${id}" data-k="${k}">${esc(l)}</button>`).join("") +
+      `</div><div class="x-gp x-btns">${ban}</div>`;
   };
   const rejectedCard = (r, k) => `<div class="x-group rejected"><i class="x-bar" style="background-image:${solid("#ff6b6b")}"></i>
     <div class="x-gp">${chips(r, gridNames)}</div>
@@ -221,7 +230,8 @@ const Connexions = (() => {
   const catLabel = k => { const u = UNVERIFIED.find(x => x.key === k); return u ? u.label : labelOf(k, famName); };
 
   // Un critère vérifié par plus de 4 Pokémon de la grille ne peut pas être la règle d’un groupe
-  // (génération, première lettre, longueur du nom, famille, place dans la famille, 300 PV ; pas les types ni les sortes de cartes : un Pokémon en cumule souvent plusieurs).
+  // (génération, première lettre, longueur du nom, famille, place dans la famille, 300 PV ;
+  // pas les types ni les sortes de cartes : un Pokémon en cumule souvent plusieurs).
   const STRICT = /^(gen:|letter:|fam:|place:|short$|long$|hp300$)/;
   function overfullKeys() {
     const count = new Map();
@@ -233,7 +243,8 @@ const Connexions = (() => {
   function pillBlockHtml() {
     const sel = [...picked], taken = new Set(locked.flatMap(l => l.members));
     let h = `<div class="x-pillgrid">` + gridNames.map((nm, i) => !nm ? "" :
-      `<button type="button" class="x-pill${picked.has(i) ? " on" : ""}" data-pill="${i}"${taken.has(i) ? " disabled" : ""}>${esc(nm)}</button>`).join("") + `</div>`;
+      `<button type="button" class="x-pill${picked.has(i) ? " on" : ""}" data-pill="${i}"${taken.has(i) ? " disabled" : ""}>${esc(nm)}</button>`).join("") +
+      `</div>`;
     h += `<p class="x-sub">Confirmer un groupe vous-même : touchez 4 Pokémon${sel.length ? ` (${sel.length}/4)` : ""}.</p>`;
     if (sel.length === 4) {
       const used = new Set(locked.flatMap(l => l.keys || []));
@@ -242,7 +253,8 @@ const Connexions = (() => {
       // Règles du jeu non encore confirmées ; une seule règle « plus rare » par grille.
       const rareUsed = [...used].some(isRare);
       const over = new Set(overfullKeys());
-      shared = shared.filter(k => !used.has(k) && !over.has(k) && !(isRare(k) && rareUsed)); // une règle déjà utilisée par un groupe confirmé n'est plus proposée
+      // une règle déjà utilisée par un groupe confirmé n'est plus proposée
+      shared = shared.filter(k => !used.has(k) && !over.has(k) && !(isRare(k) && rareUsed));
       const manual = UNVERIFIED.filter(u => !used.has(u.key) && !(u.rare && rareUsed) && !over.has(u.key) && !shared.includes(u.key));
       h += `<p class="x-sub">Règles communes à ces 4 Pokémon (vérifiées) :</p><div class="x-gp">` +
         (shared.length ? shared.map(k => `<button type="button" class="x-act" data-cat="${esc(k)}">${esc(labelOf(k, famName))}</button>`).join("")
@@ -251,7 +263,9 @@ const Connexions = (() => {
         manual.map(u => `<button type="button" class="x-act x-act2" data-cat="${u.key}">${esc(u.label)}</button>`).join("") +
         `<button type="button" class="x-act x-act2" data-cat="other">Autre règle</button></div>` +
         `<p class="x-sub">Ces 4 Pokémon ne forment pas un groupe :</p><div class="x-gp">` +
-        (rejected.some(r => sameSet(r, sel)) ? `<span class="x-hint">Groupe déjà écarté.</span>` : `<button type="button" class="x-act x-ban" data-banpick>✕ Groupe incorrect</button>`) + `</div>`;
+        (rejected.some(r => sameSet(r, sel))
+          ? `<span class="x-hint">Groupe déjà écarté.</span>`
+          : `<button type="button" class="x-act x-ban" data-banpick>✕ Groupe incorrect</button>`) + `</div>`;
     }
     return h + `<button type="button" class="x-act x-edit" data-edit>← Retour à la saisie</button>`;
   }

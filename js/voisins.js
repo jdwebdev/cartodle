@@ -3,15 +3,15 @@
 
 const Voisins = (() => {
   const VTYPES = [
-    ["normal","Normal"],["fire","Feu"],["water","Eau"],["grass","Plante"],["electric","Électrik"],
-    ["ice","Glace"],["fighting","Combat"],["poison","Poison"],["ground","Sol"],["flying","Vol"],
-    ["psychic","Psy"],["bug","Insecte"],["rock","Roche"],["ghost","Spectre"],["dragon","Dragon"],
-    ["dark","Ténèbres"],["steel","Acier"],["fairy","Fée"]
+    ["normal", "Normal"], ["fire", "Feu"], ["water", "Eau"], ["grass", "Plante"], ["electric", "Électrik"],
+    ["ice", "Glace"], ["fighting", "Combat"], ["poison", "Poison"], ["ground", "Sol"], ["flying", "Vol"],
+    ["psychic", "Psy"], ["bug", "Insecte"], ["rock", "Roche"], ["ghost", "Spectre"], ["dragon", "Dragon"],
+    ["dark", "Ténèbres"], ["steel", "Acier"], ["fairy", "Fée"]
   ];
   const LABEL = Object.fromEntries(VTYPES);
-  const DEMO_NAMES = ["Némélios","Mentali","Pyroli","Magmar","Tétarte","Malvalame","Feuforêve","Mesmérella","Abra"];
+  const DEMO_NAMES = ["Némélios", "Mentali", "Pyroli", "Magmar", "Tétarte", "Malvalame", "Feuforêve", "Mesmérella", "Abra"];
 
-  const genOf = n => n<=151?1:n<=251?2:n<=386?3:n<=493?4:n<=649?5:n<=721?6:n<=809?7:n<=905?8:9;
+  const genOf = n => n <= 151 ? 1 : n <= 251 ? 2 : n <= 386 ? 3 : n <= 493 ? 4 : n <= 649 ? 5 : n <= 721 ? 6 : n <= 809 ? 7 : n <= 905 ? 8 : 9;
 
   // Index des noms (1082 entrées : espèces + formes régionales).
   const byName = new Map();
@@ -24,7 +24,7 @@ const Voisins = (() => {
   const prefixOfOther = new Set(names.filter(n => names.some(m => m !== n && m.startsWith(n))));
 
   const rowsEl = $("vRows");
-  const genOpts = '<option value="">—</option>' + [1,2,3,4,5,6,7,8,9].map(g => `<option>${g}</option>`).join("");
+  const genOpts = '<option value="">—</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => `<option>${g}</option>`).join("");
 
   for (let i = 0; i < 9; i++) {
     rowsEl.insertAdjacentHTML("beforeend", `<div class="v-row">
@@ -47,7 +47,8 @@ const Voisins = (() => {
     const bg = GAME_COLORS[id] || "#888", fg = textOn(bg);
     const b = document.createElement("button");
     b.type = "button"; b.className = "v-pill " + (cls || "");
-    b.style.backgroundImage = solid(bg); b.style.backgroundSize = "100% 100%"; b.style.color = ink(fg).color; b.style.textShadow = ink(fg).shadow; b.textContent = LABEL[id] || id;
+    b.style.backgroundImage = solid(bg); b.style.backgroundSize = "100% 100%";
+    b.style.color = ink(fg).color; b.style.textShadow = ink(fg).shadow; b.textContent = LABEL[id] || id;
     if (label) b.setAttribute("aria-label", label);
     return b;
   }
@@ -127,13 +128,13 @@ const Voisins = (() => {
 
   const field = (row, f) => row.querySelector(`[data-f="${f}"]`);
   const setRow = (row, d) => {
-    field(row,"name").value = d.name || "";
+    field(row, "name").value = d.name || "";
     const i = [...rowsEl.children].indexOf(row);
     rowTypes[i] = [d.types?.[0] || null, d.types?.[1] || null];
     if (picker && picker.row === i) picker = null;
     renderTypes(i);
-    field(row,"gen").value = d.gen ? String(d.gen) : "";
-    field(row,"lin").value = d.lin || "";
+    field(row, "gen").value = d.gen ? String(d.gen) : "";
+    field(row, "lin").value = d.lin || "";
   };
   const fromEntry = r => ({
     name: r[1], types: r[2], gen: genOf(r[0]), lin: baseName.get(LINEAGE[r[0] - 1])
@@ -141,7 +142,7 @@ const Voisins = (() => {
 
   // Remplit une carte dès que le nom saisi correspond exactement à un Pokémon.
   function autofill(row, onInput) {
-    const key = normName(field(row,"name").value);
+    const key = normName(field(row, "name").value);
     const r = byName.get(key);
     if (!r) return;
     if (onInput && prefixOfOther.has(key)) return; // ex. « Sabelette » : on attend la suite
@@ -204,9 +205,9 @@ const Voisins = (() => {
   }
   // 8 symétries du carré.
   const SYMS = (() => {
-    const id = [0,1,2,3,4,5,6,7,8];
-    const rot = p => [6,3,0,7,4,1,8,5,2].map(i => p[i]);
-    const flip = p => [2,1,0,5,4,3,8,7,6].map(i => p[i]);
+    const id = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const rot = p => [6, 3, 0, 7, 4, 1, 8, 5, 2].map(i => p[i]);
+    const flip = p => [2, 1, 0, 5, 4, 3, 8, 7, 6].map(i => p[i]);
     const out = []; let p = id;
     for (let i = 0; i < 4; i++) { out.push(p); out.push(flip(p)); p = rot(p); }
     return out;

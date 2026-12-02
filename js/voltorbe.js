@@ -4,14 +4,14 @@
 const Voltorb = (() => {
   // Configurations officielles : [nombre de 2, nombre de 3, nombre de Voltorbe] (8 niveaux × 5 configurations).
   const CONFIGS = [
-    [3,1,6],[0,3,6],[5,0,6],[2,2,6],[4,1,6],
-    [1,3,7],[6,0,7],[3,2,7],[0,4,7],[5,1,7],
-    [2,3,8],[7,0,8],[4,2,8],[1,4,8],[6,1,8],
-    [3,3,8],[0,5,8],[8,0,10],[5,2,10],[2,4,10],
-    [7,1,10],[4,3,10],[1,5,10],[9,0,10],[6,2,10],
-    [3,4,10],[0,6,10],[8,1,10],[5,3,10],[2,5,10],
-    [7,2,10],[4,4,10],[1,6,13],[9,1,13],[6,3,10],
-    [0,7,10],[8,2,10],[5,4,10],[2,6,10],[7,3,10]
+    [3, 1, 6], [0, 3, 6], [5, 0, 6], [2, 2, 6], [4, 1, 6],
+    [1, 3, 7], [6, 0, 7], [3, 2, 7], [0, 4, 7], [5, 1, 7],
+    [2, 3, 8], [7, 0, 8], [4, 2, 8], [1, 4, 8], [6, 1, 8],
+    [3, 3, 8], [0, 5, 8], [8, 0, 10], [5, 2, 10], [2, 4, 10],
+    [7, 1, 10], [4, 3, 10], [1, 5, 10], [9, 0, 10], [6, 2, 10],
+    [3, 4, 10], [0, 6, 10], [8, 1, 10], [5, 3, 10], [2, 5, 10],
+    [7, 2, 10], [4, 4, 10], [1, 6, 13], [9, 1, 13], [6, 3, 10],
+    [0, 7, 10], [8, 2, 10], [5, 4, 10], [2, 6, 10], [7, 3, 10]
   ];
   const FACT = [1]; for (let i = 1; i <= 25; i++) FACT[i] = FACT[i - 1] * i;
   // Poids d'un plateau = 1 / (nombre de placements possibles de sa configuration).
@@ -71,13 +71,15 @@ const Voltorb = (() => {
   // SOLVER-END
 
   const KEY = "cartodle.voltorb";
-  const blank = () => ({ rp: Array(5).fill(null), rv: Array(5).fill(null), cp: Array(5).fill(null), cv: Array(5).fill(null), cells: Array(25).fill(0), mode: 1 });
+  const blank = () => ({ rp: Array(5).fill(null), rv: Array(5).fill(null), cp: Array(5).fill(null), cv: Array(5).fill(null),
+    cells: Array(25).fill(0), mode: 1 });
   let S = blank();
   try {
     const j = JSON.parse(localStorage.getItem(KEY));
     const arr = (a, n, f) => Array.isArray(a) && a.length === n && a.every(f);
     const nul = x => x === null || (Number.isInteger(x) && x >= 0 && x <= 15);
-    if (j && ["rp", "rv", "cp", "cv"].every(k => arr(j[k], 5, nul)) && arr(j.cells, 25, x => [0, 1, 2, 3].includes(x))) S = { ...blank(), ...j, mode: [1, 2, 3].includes(j.mode) ? j.mode : 1 };
+    if (j && ["rp", "rv", "cp", "cv"].every(k => arr(j[k], 5, nul)) && arr(j.cells, 25, x => [0, 1, 2, 3].includes(x)))
+      S = { ...blank(), ...j, mode: [1, 2, 3].includes(j.mode) ? j.mode : 1 };
   } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -151,13 +153,21 @@ const Voltorb = (() => {
   };
   // Rails colorés (derrière les cases) : une couleur par ligne et par colonne.
   for (let i = 0; i < 5; i++) {
-    const rr = document.createElement("span"); rr.className = "f-rail is-row"; rr.style.gridArea = (i + 1) + " / 1 / " + (i + 2) + " / 7"; rr.style.backgroundImage = solid(RAIL[i]);
-    const rc = document.createElement("span"); rc.className = "f-rail is-col"; rc.style.gridArea = "1 / " + (i + 1) + " / 7 / " + (i + 2); rc.style.backgroundImage = solid(RAIL[i]);
+    const rr = document.createElement("span"); rr.className = "f-rail is-row";
+    rr.style.gridArea = (i + 1) + " / 1 / " + (i + 2) + " / 7"; rr.style.backgroundImage = solid(RAIL[i]);
+    const rc = document.createElement("span"); rc.className = "f-rail is-col";
+    rc.style.gridArea = "1 / " + (i + 1) + " / 7 / " + (i + 2); rc.style.backgroundImage = solid(RAIL[i]);
     grid.append(rr, rc);
   }
   // Ordre de saisie : lignes (points puis Voltorbe), puis colonnes.
-  for (let r = 0; r < 5; r++) { const x = mkInd("rp", "rv", r, "ligne " + (r + 1)); x[0].style.gridArea = (r + 1) + " / 6"; order.push(x[1], x[2]); grid.appendChild(x[0]); }
-  for (let c = 0; c < 5; c++) { const x = mkInd("cp", "cv", c, "colonne " + (c + 1)); x[0].style.gridArea = "6 / " + (c + 1); order.push(x[1], x[2]); grid.appendChild(x[0]); }
+  for (let r = 0; r < 5; r++) {
+    const x = mkInd("rp", "rv", r, "ligne " + (r + 1));
+    x[0].style.gridArea = (r + 1) + " / 6"; order.push(x[1], x[2]); grid.appendChild(x[0]);
+  }
+  for (let c = 0; c < 5; c++) {
+    const x = mkInd("cp", "cv", c, "colonne " + (c + 1));
+    x[0].style.gridArea = "6 / " + (c + 1); order.push(x[1], x[2]); grid.appendChild(x[0]);
+  }
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
       const b = document.createElement("button"), i = r * 5 + c;
@@ -209,11 +219,13 @@ const Voltorb = (() => {
           const b = safeG[0];
           bestIdx = b.i;
           html = "<b>À retourner : " + name(b.i) + "</b> (sûre, 2 ou 3 : " + pct(b.p23) + ")";
-          if (safeG.length > 1) html += '<span class="small">Autres cases sûres à gain : ' + safeG.slice(1, 8).map(x => name(x.i) + " (" + pct(x.p23) + ")").join(", ") + (safeG.length > 8 ? "…" : "") + "</span>";
+          if (safeG.length > 1) html += '<span class="small">Autres cases sûres à gain : ' +
+            safeG.slice(1, 8).map(x => name(x.i) + " (" + pct(x.p23) + ")").join(", ") + (safeG.length > 8 ? "…" : "") + "</span>";
         } else {
           html = "<b>Aucune case sûre à gain.</b> La moins risquée : " + name(best.i) + " (sûre à " + safe(best.pv) + ", 2 ou 3 : " + pct(best.p23) + ")";
           const s1 = open.filter(x => x.pv <= 1e-9);
-          if (s1.length) html += '<span class="small">Cases sûres sans gain (des 1) : ' + s1.slice(0, 8).map(x => name(x.i)).join(", ") + ". À retourner d’abord si vous risquez une case douteuse (cela limite la perte de niveau).</span>";
+          if (s1.length) html += '<span class="small">Cases sûres sans gain (des 1) : ' + s1.slice(0, 8).map(x => name(x.i)).join(", ") +
+            ". À retourner d’abord si vous risquez une case douteuse (cela limite la perte de niveau).</span>";
         }
       }
       html += '<span class="small">' + res.n + " plateau" + (res.n > 1 ? "x" : "") + " possible" + (res.n > 1 ? "s" : "") + ".</span>";
@@ -225,7 +237,8 @@ const Voltorb = (() => {
       let cls = x.pv <= 1e-9 ? (x.p23 > 1e-9 ? "f-safe" : "f-safe1") : x.pv < 0.15 ? "f-lo" : x.pv < 0.35 ? "f-mid" : "f-hi";
       if (i === bestIdx) cls = "f-best";
       const sub = x.sure > 0 ? "= " + x.sure : x.pv >= 1 - 1e-9 ? "Voltorbe" : "2/3 : " + pct(x.p23).replace(" ", "");
-      paint(el, cls, '<span class="f-p">' + safe(x.pv) + '</span><span class="f-s">' + sub + "</span>" + (cls === "f-best" ? '<span class="f-star">★</span>' : ""));
+      paint(el, cls, '<span class="f-p">' + safe(x.pv) + '</span><span class="f-s">' + sub + "</span>" +
+        (cls === "f-best" ? '<span class="f-star">★</span>' : ""));
     }
     adv.innerHTML = html;
   }

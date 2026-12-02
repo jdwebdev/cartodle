@@ -19,7 +19,7 @@ const Coffre = (() => {
 
   // Indice = bien placés * 5 + mal placés (bonne couleur, mauvaise place). Les doublons sont comptés une seule fois.
   function feedback(secret, guess) {
-    let exact = 0; const cs = [0,0,0,0,0,0], cg = [0,0,0,0,0,0];
+    let exact = 0; const cs = [0, 0, 0, 0, 0, 0], cg = [0, 0, 0, 0, 0, 0];
     for (let k = 0; k < NPEG; k++) {
       if (secret[k] === guess[k]) exact++; else { cs[secret[k]]++; cg[guess[k]]++; }
     }
