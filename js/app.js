@@ -1,7 +1,7 @@
 // Démarrage : bouton Réinitialiser, sélecteur de vues et premier affichage.
 "use strict";
 
-// Le bouton « Réinitialiser » de l'en-tête agit sur la vue affichée (Cartodle ou Voisins).
+// Le bouton « Réinitialiser » de l'en-tête agit sur la vue affichée (Cartodle, Voisins, Connexions ou Voltorbe).
 $("resetBtn").onclick = () => {
   const v = document.body.dataset.view;
   if (v === "voisins") Voisins.reset(); else if (v === "connexions") Connexions.reset(); else if (v === "voltorb") Voltorb.reset(); else reset();
@@ -11,7 +11,7 @@ $("resetBtn").onclick = () => {
 ["gesturestart", "gesturechange", "gestureend"].forEach(ev =>
   document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 
-// ---------- Sélecteur de vues (Cartodle / Voisins / Coffre / Connexions) ----------
+// ---------- Sélecteur de vues (Cartodle / Voisins / Coffre / Connexions / Voltorbe) ----------
 function setView(view) {
   document.body.dataset.view = view;
   document.querySelectorAll(".tab").forEach(b => {
