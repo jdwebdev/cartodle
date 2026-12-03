@@ -84,11 +84,14 @@
   </aside>
 
   <section class="panel results-panel">
-    <label class="checkline">
-      <input type="checkbox" id="showOthers" role="switch">
-      <span class="switch" aria-hidden="true"></span>
-      <span>Afficher les autres</span>
-    </label>
+    <div class="results-top">
+      <label class="checkline">
+        <input type="checkbox" id="showOthers" role="switch">
+        <span class="switch" aria-hidden="true"></span>
+        <span>Afficher les autres</span>
+      </label>
+      <button id="foundBtn" aria-pressed="false" title="Ne garder que le Pokémon sélectionné et afficher ses cartes">C’est le bon</button>
+    </div>
     <div class="results-head">
       <h2>Pokémon</h2>
       <span id="count">Chargement…</span>

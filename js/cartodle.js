@@ -4,7 +4,8 @@
 const state = {
   ref: 511, lo: 1, hi: 1025, direction: "lower",
   selectedTypes: new Set(TCG), selectedStages: new Set(STAGES),
-  showOthers: false, pokemon: [], loaded: false
+  showOthers: false, pokemon: [], loaded: false,
+  found: 0 // n° du Pokémon confirmé avec « C'est le bon » (0 : pas encore trouvé)
 };
 const EXT_FIRST = 0, EXT_LAST = EXTENSIONS.length - 1;
 ["extMin", "extMax"].forEach(id => {
@@ -210,10 +211,17 @@ function render() {
     return;
   }
 
+  // Pokémon confirmé : seules ses lignes restent, cartes dépliées ; « Valider le tour » est inactif.
+  $("foundBtn").classList.toggle("selected", !!state.found);
+  $("foundBtn").setAttribute("aria-pressed", state.found ? "true" : "false");
+  $("validateBtn").disabled = !!state.found; updateUndo();
+  $("results").classList.toggle("found", !!state.found); // cartes sur toute la hauteur
   const candidates = state.pokemon.filter(p => p.num >= state.lo && p.num <= state.hi);
   const matching = candidates.filter(matches);
-  const visible = state.showOthers ? candidates : matching;
-  $("count").textContent = matching.length + " résultat(s) · " + visible.length + " affiché(s)";
+  const visible = state.found ? state.pokemon.filter(p => p.num === state.found) : state.showOthers ? candidates : matching;
+  $("count").textContent = state.found
+    ? visible.reduce((n, p) => n + cardsNow(p.num), 0) + " carte(s)"
+    : matching.length + " résultat(s) · " + visible.length + " affiché(s)";
 
   visible.sort((a, b) => a.num - b.num || a.displayName.localeCompare(b.displayName, "fr"));
   const rowEls = [];
@@ -271,7 +279,8 @@ function render() {
   });
 
   // Centrer le candidat médian dans la zone de résultats.
-  if (!keepScroll && (startCenter || (!state.showOthers && matching.length))) {
+  if (state.found) { if (!keepScroll) $("results").scrollTop = 0; }
+  else if (!keepScroll && (startCenter || (!state.showOthers && matching.length))) {
     // À l'arrivée et à la réinitialisation : le n° de départ (511) au centre ; ensuite : le candidat médian.
     let index = startCenter ? visible.findIndex(p => p.num === state.ref) : -1;
     if (index < 0 && !state.showOthers && matching.length) {
@@ -388,10 +397,11 @@ function snapshot() {
     types: [...state.selectedTypes], stages: [...state.selectedStages], selects: FILTER_SELECTS.map(id => $(id).value) };
 }
 function updateUndo() {
-  $("undoBtn").disabled = !turns.length;
+  $("undoBtn").disabled = !turns.length && !state.found;
   $("undoBtn").textContent = "↶ Annuler le dernier tour" + (turns.length ? " (" + turns.length + ")" : "");
 }
 function undoTurn() {
+  if (state.found) { state.found = 0; startCenter = true; render(); return; } // annule d'abord « C'est le bon »
   const s = turns.pop();
   if (!s) return;
   state.ref = s.ref; state.lo = s.lo; state.hi = s.hi; state.direction = s.direction;
@@ -442,7 +452,7 @@ setFiltersOpen(true);
 function reset() {
   startCenter = true;
   turns.length = 0; updateUndo();
-  state.ref = 511; state.lo = 1; state.hi = 1025; state.direction = "lower";
+  state.ref = 511; state.lo = 1; state.hi = 1025; state.direction = "lower"; state.found = 0;
   state.selectedTypes = new Set(TCG); state.selectedStages = new Set(STAGES);
   state.showOthers = false;
   $("showOthers").checked = false;
@@ -464,6 +474,13 @@ $("higherBtn").onclick = () => {
   $("lowerBtn").classList.remove("selected");
 };
 $("validateBtn").onclick = validateTurn;
+// « C'est le bon » : ne garde que le Pokémon sélectionné et déplie ses cartes ; un second appui rétablit la liste.
+$("foundBtn").onclick = () => {
+  state.found = state.found ? 0 : state.ref;
+  if (state.found) state.pokemon.forEach(p => { if (p.num === state.found) expanded.add(p.id); });
+  else startCenter = true; // recentre la liste sur le n° sélectionné
+  render();
+};
 $("undoBtn").onclick = undoTurn;
 $("resetBtn").onclick = reset;
 // Toute action sur les filtres met fin au centrage sur le n° de départ (sauf l'ouverture / fermeture du panneau).

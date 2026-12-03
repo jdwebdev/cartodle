@@ -38,6 +38,11 @@
 .checkline input:checked + .switch { background:var(--accent-img); background-size:100% 100%; background-origin:border-box; border-color:transparent; }
 .checkline input:checked + .switch::after { transform:translateX(16px); background:var(--white-img); background-size:100% 100%; }
 .checkline input:focus-visible + .switch { outline:2px solid var(--accent); outline-offset:2px; }
+/* Ligne « Afficher les autres » + bouton « C'est le bon », collé à droite. */
+.results-top { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; }
+.results-top .checkline { margin:0; }
+#foundBtn { flex:none; padding:4px 10px; font-size:12px; }
+#results.found .card-sub { max-height:none; overflow:visible; }
 .results-head {
   flex:none; display:flex; align-items:center; justify-content:space-between;
   gap:8px; flex-wrap:wrap; margin-bottom:6px;
@@ -114,6 +119,7 @@ button.pokemon-cards:hover { border-color:rgba(130,140,200,.4); }
   .type-actions button { font-size:13px; padding:5px 2px; }
   #validateBtn { padding:10px; font-size:16px; margin-top:6px; }
   .checkline { font-size:14px; }
+  #foundBtn { padding:6px 12px; font-size:14px; }
 }
 @media(max-width:470px) {
   .dex-header,.pokemon-row {
