@@ -53,7 +53,10 @@ button {
 button:hover { filter:brightness(1.2); }
 button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 button.primary { background-color:transparent; background-image:var(--accent-img); background-size:100% 100%; background-origin:border-box; color:transparent; text-shadow:0 0 0 #0c0e15; border-color:transparent; }
-button.selected { color:var(--accent); border-color:transparent; background:linear-gradient(var(--soft),var(--soft)) padding-box, var(--accent-img) border-box; background-size:100% 100%; }
+/* Bouton sélectionné : cadre = image accent sur toute la boîte, fond = image sombre sur un ::before en retrait de 1px
+   (une seule image par élément : le mode nuit de Brave efface les fonds à plusieurs couches). */
+button.selected { position:relative; isolation:isolate; color:var(--accent); border-color:transparent; background-color:transparent; background-image:var(--accent-img); background-size:100% 100%; background-origin:border-box; }
+button.selected::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:5px; background-image:var(--stage-img); background-size:100% 100%; }
 button:disabled { opacity:.45; cursor:not-allowed; }
 .full { width:100%; }
 .filters-toggle { display:none; }

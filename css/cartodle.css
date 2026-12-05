@@ -16,7 +16,17 @@
 .type-chip.active { opacity:1; filter:none; border-color:rgba(255,255,255,.75); }
 .stage-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
 .stage-chip { text-align:center; padding:4px 2px; font-size:11px; }
-.stage-chip.active { color:var(--accent); border-color:transparent; background:linear-gradient(var(--soft),var(--soft)) padding-box, var(--accent-img) border-box; background-size:100% 100%; }
+.stage-chip:not(.active) { color:transparent; text-shadow:0 0 0 #5c6175; }
+/* Bouton actif : même rendu que button.selected (voir commun.css). */
+.stage-chip.active { position:relative; isolation:isolate; color:var(--accent); border-color:transparent; background-color:transparent; background-image:var(--accent-img); background-size:100% 100%; background-origin:border-box; }
+.stage-chip.active::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:5px; background-image:var(--stage-img); background-size:100% 100%; }
+/* Flèches et icône Annuler en images SVG (data-URI) : le mode nuit de Brave ne les recolore pas. */
+.arrow-ico, .undo-ico { display:block; width:30px; height:30px; background-size:100% 100%; }
+.arrow-ico.down { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6e8f0' stroke-width='3.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E"); }
+.arrow-ico.up { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6e8f0' stroke-width='3.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E"); }
+.selected .arrow-ico.down { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8cff' stroke-width='3.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E"); }
+.selected .arrow-ico.up { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8cff' stroke-width='3.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E"); }
+.undo-ico { width:22px; height:22px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6e8f0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E"); }
 .filter-line.rarity-line { grid-template-columns:40px 26px minmax(0,1fr); row-gap:3px; column-gap:3px; }
 .rarity-line .line-title { grid-column:1; grid-row:1 / span 2; align-self:center; font-size:10.5px; }
 .rarity-line .mm { text-transform:none; font-weight:600; }
@@ -56,6 +66,7 @@
 #validateBtn { margin-top:2px; padding:8px; font-size:14px; }
 #undoBtn { margin-top:6px; padding:6px; font-size:13px; }
 #undoBtn:disabled { opacity:.4; cursor:default; }
+#undoBtn { display:flex; align-items:center; justify-content:center; }
 .dex-header,.pokemon-row {
   display:grid;
   grid-template-columns:36px minmax(130px,1fr) 145px 56px 85px;
@@ -117,8 +128,9 @@ button.pokemon-cards:hover { border-color:rgba(130,140,200,.4); }
   .type-chip { min-height:30px; font-size:14px; }
   .stage-chip { font-size:12px; padding:6px 2px; }
   .type-actions button { font-size:13px; padding:5px 2px; }
-  #validateBtn { padding:10px; font-size:16px; margin-top:6px; }
-  .checkline { font-size:14px; }
+  .turn-actions { display:flex; gap:6px; margin-top:6px; }
+  #validateBtn { flex:3; width:auto; padding:10px; font-size:16px; margin-top:0; }
+  #undoBtn { order:-1; flex:1; width:auto; margin-top:0; padding:6px; font-size:22px; line-height:1; }  .checkline { font-size:14px; }
   #foundBtn { padding:6px 12px; font-size:14px; }
 }
 @media(max-width:470px) {

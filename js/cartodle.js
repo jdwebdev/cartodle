@@ -398,7 +398,6 @@ function snapshot() {
 }
 function updateUndo() {
   $("undoBtn").disabled = !turns.length && !state.found;
-  $("undoBtn").textContent = "↶ Annuler le dernier tour" + (turns.length ? " (" + turns.length + ")" : "");
 }
 function undoTurn() {
   if (state.found) { state.found = 0; startCenter = true; render(); return; } // annule d'abord « C'est le bon »

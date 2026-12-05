@@ -37,11 +37,11 @@
     <section class="section">
       <div class="direction">
         <button id="lowerBtn" class="arrow-btn selected" title="Plus petit" aria-label="Plus petit">
-          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 12-7 7-7-7"/><path d="M12 5v14"/></svg>
+          <span class="arrow-ico down" aria-hidden="true"></span>
         </button>
         <div id="refNumber" class="ref-number">511</div>
         <button id="higherBtn" class="arrow-btn" title="Plus grand" aria-label="Plus grand">
-          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+          <span class="arrow-ico up" aria-hidden="true"></span>
         </button>
       </div>
       <div id="interval" class="small" style="text-align:center">N° 1 – 1025</div>
@@ -79,8 +79,10 @@
       </div>
     </section>
 
-    <button id="validateBtn" class="primary full">Valider le tour</button>
-    <button id="undoBtn" class="full" disabled>↶ Annuler le dernier tour</button>
+    <div class="turn-actions">
+      <button id="validateBtn" class="primary full">Valider le tour</button>
+      <button id="undoBtn" class="full" disabled aria-label="Annuler le dernier tour" title="Annuler le dernier tour"><span class="undo-ico" aria-hidden="true"></span></button>
+    </div>
   </aside>
 
   <section class="panel results-panel">
