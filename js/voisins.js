@@ -9,7 +9,6 @@ const Voisins = (() => {
     ["dark", "Ténèbres"], ["steel", "Acier"], ["fairy", "Fée"]
   ];
   const LABEL = Object.fromEntries(VTYPES);
-  const DEMO_NAMES = ["Némélios", "Mentali", "Pyroli", "Magmar", "Tétarte", "Malvalame", "Feuforêve", "Mesmérella", "Abra"];
 
   const genOf = n => n <= 151 ? 1 : n <= 251 ? 2 : n <= 386 ? 3 : n <= 493 ? 4 : n <= 649 ? 5 : n <= 721 ? 6 : n <= 809 ? 7 : n <= 905 ? 8 : 9;
 
@@ -284,10 +283,6 @@ const Voisins = (() => {
     document.querySelector(".v-result-panel").classList.add("empty");
     $("vSummary").textContent = "";
   }
-  function fillDemo() {
-    DEMO_NAMES.forEach((n, i) => setRow(rowsEl.children[i], fromEntry(byName.get(normName(n)))));
-    updateDeg();
-  }
 
   function setOpen(open) {
     document.body.classList.toggle("v-open", open);
@@ -295,17 +290,21 @@ const Voisins = (() => {
   }
   $("vToggle").onclick = () => setOpen(!document.body.classList.contains("v-open"));
   $("vGo").onclick = solve;
-  $("vDemo").onclick = () => { fillDemo(); solve(); };
+  $("vGo").addEventListener("keydown", e => { // Maj+Tab : retour à la dernière carte (pas aux boutons de type)
+    if (e.key === "Tab" && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault(); field(rowsEl.children[8], "name").focus();
+    }
+  });
   // Retour à l'état d'arrivée : 9 cartes vides, aucune solution, saisie ouverte (mobile).
   function resetAll() {
     picker = null;
     [...rowsEl.children].forEach(r => setRow(r, {}));
     updateDeg(); clearResults(); setOpen(true);
   }
-  $("vReset").onclick = resetAll;
+  $("vReset").onclick = () => { resetAll(); field(rowsEl.children[0], "name").focus(); };
 
   rowTypes.forEach((_, i) => renderTypes(i)); // emplacements / bouton « + Type » dès l'arrivée
-  updateDeg(); // les 9 cartes démarrent vides ; le bouton « Exemple » les remplit
+  updateDeg(); // les 9 cartes démarrent vides
   setOpen(true);
   return { readCards, shared, solveCards, genOf, fromEntry, byName, baseName, reset: resetAll };
 })();

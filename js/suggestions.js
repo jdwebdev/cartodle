@@ -81,10 +81,11 @@
       return c.find(i => i.n.startsWith(key)) || c[0] || null; // même ordre que le menu : début de nom d’abord
     };
     inputs.forEach((inp, k) => inp.addEventListener("keydown", e => {
-      const isTab = e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+      const isTab = e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey;
       if ((e.key !== "Enter" && !isTab) || e.isComposing) return;
-      const next = inputs[k + 1];
-      // Dans Voisins, Tab agit comme Entrée : champ du dessous (sinon il irait sur les boutons de type).
+      let next = isTab && e.shiftKey ? inputs[k - 1] : inputs[k + 1];
+      if (!next && !e.shiftKey && listId) next = document.getElementById(listId === "vNames" ? "vGo" : "xGo"); // dernier champ : bouton « Résoudre »
+      // Dans Voisins, Tab / Maj+Tab passent à la carte suivante / précédente (sinon ils iraient sur les boutons de type).
       const tabDown = isTab && listId === "vNames" && !!next;
       const item = find(inp.value);
       if (item) {

@@ -3,8 +3,6 @@
 
 const Connexions = (() => {
   const { baseName, byName, genOf } = Voisins;
-  const DEMO = ["Balignon", "Riolu", "Voltali", "Flambino", "Boguérisse", "Yanma", "Aquali", "Galvagla",
-                "Entei", "Brutalibré", "Noctali", "Paragruel", "Dofin", "Bruyverne", "Phyllali", "Arrozard"];
   // Couleurs des groupes proposés. Le vert (#3ddc84) est réservé aux groupes confirmés.
   const COLORS = ["#7b8cff", "#ffd60a", "#f95587", "#38bdf8"];
 
@@ -427,10 +425,9 @@ const Connexions = (() => {
     if (e.key === "Escape" && solvedMode && document.body.dataset.view === "connexions" && !(e.target.closest && e.target.closest("input"))) backToInput();
   });
   $("xGo").onclick = solve;
-  $("xReset").onclick = resetAll;
-  $("xDemo").onclick = () => { DEMO.forEach((n, i) => { inputs[i].value = n; }); locked = []; rejected = []; refreshInfo(); solve(); };
+  $("xReset").onclick = () => { resetAll(); inputs[0].focus(); };
 
   clearResults();
   setOpen(true);
-  return { reset: resetAll, solveGrid, featuresOf, speciesOf, demo: DEMO };
+  return { reset: resetAll, solveGrid, featuresOf, speciesOf };
 })();
