@@ -22,7 +22,14 @@ function setView(view) {
   try { history.replaceState(null, "", view === "cartodle" ? location.pathname + location.search : "#" + view); } catch (e) {}
   if (view === "cartodle") render(); // recentre le listing une fois visible
 }
-document.querySelectorAll(".tab").forEach(b => { b.onclick = () => setView(b.dataset.view); });
+// Au clic sur un onglet, Voisins, Connexions et Voltorbe placent le curseur dans leur premier champ.
+const FIRST_FIELD = { voisins: '#vRows [data-f="name"]', connexions: "#xGrid input", voltorb: "#fGrid input" };
+document.querySelectorAll(".tab").forEach(b => {
+  b.onclick = () => {
+    setView(b.dataset.view);
+    if (FIRST_FIELD[b.dataset.view]) document.querySelector(FIRST_FIELD[b.dataset.view]).focus();
+  };
+});
 setView(["voisins", "coffre", "connexions", "voltorb"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "cartodle");
 
 renderTypeFilter();

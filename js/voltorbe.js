@@ -70,18 +70,9 @@ const Voltorb = (() => {
   }
   // SOLVER-END
 
-  const KEY = "cartodle.voltorb";
   const blank = () => ({ rp: Array(5).fill(null), rv: Array(5).fill(null), cp: Array(5).fill(null), cv: Array(5).fill(null),
     cells: Array(25).fill(0), mode: 1 });
-  let S = blank();
-  try {
-    const j = JSON.parse(localStorage.getItem(KEY));
-    const arr = (a, n, f) => Array.isArray(a) && a.length === n && a.every(f);
-    const nul = x => x === null || (Number.isInteger(x) && x >= 0 && x <= 15);
-    if (j && ["rp", "rv", "cp", "cv"].every(k => arr(j[k], 5, nul)) && arr(j.cells, 25, x => [0, 1, 2, 3].includes(x)))
-      S = { ...blank(), ...j, mode: [1, 2, 3].includes(j.mode) ? j.mode : 1 };
-  } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  let S = blank(); // rien n’est mémorisé : un rechargement repart d’une grille vide
 
   const grid = $("fGrid"), adv = $("fAdvice"), order = [], cellEls = [];
 
@@ -135,7 +126,7 @@ const Voltorb = (() => {
       const t = el.value.replace(/\D/g, "");
       const v = t === "" ? null : Math.min(+t, kind === "p" ? 15 : 5);
       el.value = v == null ? "" : String(v);
-      S[key][i] = v; save(); refresh();
+      S[key][i] = v; refresh();
       if (v != null && (kind === "v" || t.length >= 2 || v >= 2 || t === "0")) focusNext(el);
     });
     el.addEventListener("blur", pad);
@@ -173,7 +164,7 @@ const Voltorb = (() => {
       const b = document.createElement("button"), i = r * 5 + c;
       b.className = "f-cell"; b.type = "button"; b.style.gridArea = (r + 1) + " / " + (c + 1);
       b.setAttribute("aria-label", "Ligne " + (r + 1) + " colonne " + (c + 1));
-      b.onclick = () => { S.cells[i] = (S.cells[i] + 1) % 4; save(); refresh(); };
+      b.onclick = () => { S.cells[i] = (S.cells[i] + 1) % 4; refresh(); };
       const im = document.createElement("img"); im.className = "f-tl"; im.alt = ""; im.src = TILEURL[""];
       const tx = document.createElement("span"); tx.className = "f-tx";
       b.append(im, tx); b._im = im; b._tx = tx;
@@ -243,8 +234,8 @@ const Voltorb = (() => {
     adv.innerHTML = html;
   }
 
-  $("fClear").onclick = () => { S.cells.fill(0); save(); refresh(); };
-  const reset = () => { S = blank(); order.forEach(el => { el.value = ""; }); save(); refresh(); order[0].focus(); };
+  $("fClear").onclick = () => { S.cells.fill(0); refresh(); };
+  const reset = () => { S = blank(); order.forEach(el => { el.value = ""; }); refresh(); order[0].focus(); };
   $("fNew").onclick = reset;
   refresh();
   return { reset, solveBoard };
