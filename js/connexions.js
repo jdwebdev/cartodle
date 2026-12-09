@@ -20,6 +20,7 @@ const Connexions = (() => {
     for (let b = 0; b < CTYPE_NAMES.length; b++) if (p.ctypes & (1 << b)) k.push("ctype:" + b);
     for (let b = 0; b < CKIND_NAMES.length; b++) if (p.ckinds & (1 << b)) k.push("kind:" + b);
     if (p.hp300) k.push("hp300");
+    if (p.mega) k.push("mega");
     return k;
   }
   function labelOf(key, famName) {
@@ -31,6 +32,7 @@ const Connexions = (() => {
     if (t === "ctype") return "Type de carte : " + CTYPE_NAMES[+v];
     if (t === "kind") return "Carte " + CKIND_NAMES[+v];
     if (key === "hp300") return "300 PV ou plus";
+    if (key === "mega") return "Ont une méga-évolution";
     if (key === "short") return "Noms de 5 lettres ou moins";
     return "Noms de 10 lettres ou plus";
   }
@@ -137,7 +139,7 @@ const Connexions = (() => {
     const name = baseName.get(num);
     return { num, name, gen: genOf(num), letter: normName(name)[0].toUpperCase(),
              len: name.replace(/[-\s.'’]/g, "").length, family: LINEAGE[num - 1], place: +PLACE[num - 1],
-             ctypes: CTYPES[num - 1], ckinds: CKINDS[num - 1], hp300: HP300[num - 1] === "1" };
+             ctypes: CTYPES[num - 1], ckinds: CKINDS[num - 1], hp300: HP300[num - 1] === "1", mega: MEGA.has(num) };
   }
   const speciesOf = text => { const r = byName.get(normName(text)); return r ? r[0] : null; };
 
@@ -160,7 +162,7 @@ const Connexions = (() => {
       const f = featuresOf(num);
       const types = CTYPE_NAMES.filter((_, b) => f.ctypes & (1 << b)).join(", ");
       const kinds = [...CKIND_NAMES.filter((_, b) => f.ckinds & (1 << b)), ...(f.hp300 ? ["300 PV+"] : [])];
-      el.innerHTML = `Gén. ${f.gen} · ${f.letter} · ${f.len} lettres<br>${esc(famName(f.family))} · ${PLACE_LABEL[f.place].toLowerCase()}` +
+      el.innerHTML = `Gén. ${f.gen} · ${f.letter} · ${f.len} lettres${f.mega ? " · méga-évolution" : ""}<br>${esc(famName(f.family))} · ${PLACE_LABEL[f.place].toLowerCase()}` +
         `<br>Cartes : ${types}${kinds.length ? `<br>${kinds.join(", ")}` : ""}`;
     });
   }
