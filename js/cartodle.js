@@ -31,14 +31,19 @@ function cardOf(key, tpl, rar) {
 }
 // Cartes de l'espèce dans les extensions lo..hi (index), l'intervalle de PV hpLo..hpHi, dont un des types est dans typeMask
 // et dont le stade (classe 0 Base, 1 Niveau 1, 2 Niveau 2, 3 Autre) est dans stageMask. Moins de 30 PV compte comme 30, 380 et plus comme 380.
-function cardsOf(num, lo, hi, hpLo, hpHi, typeMask, stageMask) {
+// Rareté (rarLo..rarHi, niveaux de RARITIES) : garde les cartes dont le niveau est dans l'intervalle. Les cartes hors échelle
+// (Promo, Sans Rareté : niveau 0) s'affichent toujours.
+function cardsOf(num, lo, hi, hpLo, hpHi, typeMask, stageMask, rarLo = 1, rarHi = 7) {
   const a = CARDS[num - 1], out = []; if (!a) return out;
   const bl = (hpLo - HP_FIRST) / 10, bh = (hpHi - HP_FIRST) / 10;
   for (let i = 0; i < a.length; i += 2) {
     const k = a[i], stage = k % 16, q = (k - stage) / 16, tm = q % 2048, r = (q - tm) / 2048, h = r % 40, e = (r - h) / 40;
     const b = Math.max(0, Math.min(35, h - 3));
-    if (e >= lo && e <= hi && b >= bl && b <= bh && (tm & typeMask) && (stageMask >> CARD_STAGE_CLASS[stage] & 1))
-      out.push(cardOf(k, a[i + 1], CARD_B64.indexOf(CARD_RARITY[num - 1][i / 2])));
+    if (e >= lo && e <= hi && b >= bl && b <= bh && (tm & typeMask) && (stageMask >> CARD_STAGE_CLASS[stage] & 1)) {
+      const rar = CARD_B64.indexOf(CARD_RARITY[num - 1][i / 2]), tier = RARITY_TIER[rar];
+      if (tier && (tier < rarLo || tier > rarHi)) continue;
+      out.push(cardOf(k, a[i + 1], rar));
+    }
   }
   return out;
 }
@@ -49,7 +54,8 @@ const stageMaskNow = () => STAGES.reduce((m, s, i) => state.selectedStages.has(s
 // Logo « deux cartes penchées » (contour, couleur du texte courant) affiché à droite du nombre de cartes.
 const CARDS_ICON = '<img class="cards-ico" width="13" height="13" alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%238d93a6%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%3E%3Cdefs%3E%3CclipPath%20id%3D%27c%27%3E%3Cpath%20clip-rule%3D%27evenodd%27%20d%3D%27M-5-5H30V30H-5Z%20M9.62%202.44L22.43%204.7L19.3%2022.43L6.5%2020.17Z%27%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Cg%20clip-path%3D%27url(%23c)%27%3E%3Cg%20transform%3D%27rotate(-14%2012%2012)%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%2711%27%20height%3D%2716%27%20rx%3D%272%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%27rotate(10%2012%2012)%27%3E%3Crect%20x%3D%279%27%20y%3D%274%27%20width%3D%2711%27%20height%3D%2716%27%20rx%3D%272%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">';
 const cardsListNow = num => cardsOf(num, Number($("extMin").value), Number($("extMax").value),
-  Number($("hpMin").value), Number($("hpMax").value), typeMaskNow(), stageMaskNow());
+  Number($("hpMin").value), Number($("hpMax").value), typeMaskNow(), stageMaskNow(),
+  Number($("rarityMin").value), Number($("rarityMax").value));
 const cardsNow = num => cardsListNow(num).length;
 ["hpMin", "hpMax"].forEach(id => {
   const sel = $(id);
@@ -70,7 +76,7 @@ $("hpMax").onchange = () => {
   render();
 };
 
-// Raretés simplifiées (filtre informatif).
+// Raretés simplifiées (filtre Min / Max sur la liste des cartes).
 const RARITIES = [
   { label: "● Commune",               bg: "#d9d9de" },
   { label: "◆ Peu commune",           bg: "#4ade80" },
@@ -105,11 +111,13 @@ $("rarityMin").onchange = () => {
   if (Number($("rarityMax").value) < Number($("rarityMin").value))
     $("rarityMax").value = $("rarityMin").value;
   paintRarity($("rarityMin")); paintRarity($("rarityMax"));
+  render();
 };
 $("rarityMax").onchange = () => {
   if (Number($("rarityMin").value) > Number($("rarityMax").value))
     $("rarityMin").value = $("rarityMax").value;
   paintRarity($("rarityMin")); paintRarity($("rarityMax"));
+  render();
 };
 // Garde-fou : l'extension max reste toujours >= à l'extension min ; la liste se met à jour tout de suite.
 $("extMin").onchange = () => {
