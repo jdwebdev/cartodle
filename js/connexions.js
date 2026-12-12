@@ -426,6 +426,28 @@ const Connexions = (() => {
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && solvedMode && document.body.dataset.view === "connexions" && !(e.target.closest && e.target.closest("input"))) backToInput();
   });
+  // Liste collée : noms séparés par des espaces. Un nom à plusieurs mots (« Mime Jr. ») est reconnu en prenant
+  // d'abord la suite de mots la plus longue qui correspond à un Pokémon.
+  function splitNames(text) {
+    const w = text.split(/[\s,;]+/).filter(Boolean), out = [];
+    for (let i = 0; i < w.length;) {
+      let n = Math.min(3, w.length - i);
+      while (n > 1 && !speciesOf(w.slice(i, i + n).join(" "))) n--;
+      out.push(w.slice(i, i + n).join(" ")); i += n;
+    }
+    return out;
+  }
+  function fillFromList() {
+    const names = splitNames($("xPaste").value);
+    if (!names.length) return;
+    inputs.forEach((inp, i) => { const num = names[i] && speciesOf(names[i]); inp.value = names[i] ? (num ? baseName.get(num) : names[i]) : ""; });
+    locked = []; rejected = []; $("xPaste").value = "";
+    if (solvedMode) backToInput();
+    refreshInfo(); updateLockNote();
+    $("xGo").focus();
+  }
+  $("xPaste").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fillFromList(); } });
+  $("xPaste").addEventListener("change", fillFromList);
   $("xGo").onclick = solve;
   $("xReset").onclick = () => { resetAll(); inputs[0].focus(); };
 
