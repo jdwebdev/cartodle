@@ -178,8 +178,10 @@
       <button id="vReset">Vider</button>
     </div>
   </section>
-  <section class="panel v-result-panel empty">
-    <h2>Solution</h2>
+  <div id="vBackdrop" class="v-backdrop"></div>
+  <section class="panel v-result-panel empty" aria-labelledby="vTitle">
+    <button type="button" id="vClose" class="v-close" aria-label="Fermer la solution">×</button>
+    <h2 id="vTitle">Solution</h2>
     <p id="vCount" class="small">Pas encore résolu.</p>
     <div id="vOut"></div>
   </section>

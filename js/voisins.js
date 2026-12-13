@@ -275,9 +275,23 @@ const Voisins = (() => {
     show();
     $("vSummary").textContent = solutions.length ? "solution trouvée" : "aucune solution";
     setOpen(false); // mobile : referme la saisie et affiche les solutions
+    setModal(true); // desktop : solution en fenêtre modale
   }
 
+  // La classe n’a d’effet qu’en desktop (voir voisins.css).
+  function setModal(on) {
+    document.body.classList.toggle("v-modal", on);
+    if (on) $("vClose").focus();
+  }
+  const closeModal = () => { setModal(false); $("vGo").focus(); };
+  $("vClose").onclick = closeModal;
+  $("vBackdrop").onclick = closeModal;
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && document.body.classList.contains("v-modal") && document.body.dataset.view === "voisins") closeModal();
+  });
+
   function clearResults() {
+    setModal(false);
     solutions = []; idx = 0;
     $("vOut").innerHTML = ""; $("vCount").textContent = "Pas encore résolu.";
     document.querySelector(".v-result-panel").classList.add("empty");

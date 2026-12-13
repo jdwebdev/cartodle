@@ -54,6 +54,21 @@
 .v-links li { break-inside:avoid; }
 .v-links em { color:var(--accent); font-style:normal; }
 .v-none { color:#ff9a9a; }
+.v-backdrop, .v-close { display:none; }
+/* Desktop : la saisie est seule au centre, la solution s’ouvre en fenêtre modale au milieu de l’écran. */
+@media(min-width:761px) {
+  #viewVoisins { grid-template-columns:minmax(0,720px); justify-content:center; }
+  #viewVoisins .v-result-panel { display:none; }
+  body.v-modal #viewVoisins .v-result-panel {
+    display:flex; position:fixed; z-index:91; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:min(640px,92vw); max-height:90vh; overflow-y:auto; padding:16px; box-shadow:0 16px 48px rgba(0,0,0,.6);
+  }
+  body.v-modal .v-backdrop { display:block; position:fixed; z-index:90; inset:0; background-color:rgba(0,0,0,.65); }
+  /* Croix dessinée en image : le caractère « × » n’est pas centré dans toutes les polices. */
+  body.v-modal .v-close { display:block; position:absolute; top:8px; right:8px; width:32px; height:32px; padding:0; font-size:0;
+    background:var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M1.5 1.5l9 9M10.5 1.5l-9 9' stroke='%23e6e8f0' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center no-repeat; }
+  body.v-modal .v-grid { margin-left:auto; margin-right:auto; }
+}
 @media(max-width:760px) {
   .v-view .v-input-panel { display:none; }
   body.v-open .v-input-panel { display:block; flex:1; overflow-y:auto; }
