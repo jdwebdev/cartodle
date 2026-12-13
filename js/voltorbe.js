@@ -112,6 +112,10 @@ const Voltorb = (() => {
   const css = [".f-board{background-image:" + svgUrl("<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14'><circle cx='3' cy='3' r='1.4' fill='#3aab69'/><circle cx='10' cy='10' r='1.4' fill='#3aab69'/></svg>") + "," + solid("#2e9c5c") + "," + solid(EDGE) + "}"];
   const TILEURL = {};
   Object.entries(TILE).forEach(([k, v]) => { TILEURL[k] = tileSvg(v[0], v[1], v[3], v[4]); css.push(".f-cell" + (k ? "." + k : "") + "{--tx:" + v[2] + "}"); });
+  // Chiffres du nombre de Voltorbe (et « 0 » estompé d’un champ vide).
+  const digit = (n, o) => svgUrl("<svg xmlns='http://www.w3.org/2000/svg' width='18' height='24'><text x='9' y='18' text-anchor='middle' font-family='-apple-system,system-ui,sans-serif' font-size='18' font-weight='800' fill='#fff' stroke='#111' stroke-width='3' stroke-linejoin='round' paint-order='stroke' opacity='" + o + "'>" + n + "</text></svg>");
+  css.push(".f-in.v{background-image:" + digit(0, .55) + "}");
+  for (let n = 0; n <= 5; n++) css.push(".f-in.v[data-d='" + n + "']{background-image:" + digit(n, 1) + "}");
   const styleEl = document.createElement("style"); styleEl.textContent = css.join("\n"); document.head.appendChild(styleEl);
 
   const focusNext = el => { const n = order[order.indexOf(el) + 1]; if (n) n.focus(); else el.blur(); };
@@ -126,7 +130,7 @@ const Voltorb = (() => {
       const t = el.value.replace(/\D/g, "");
       const v = t === "" ? null : Math.min(+t, kind === "p" ? 15 : 5);
       el.value = v == null ? "" : String(v);
-      S[key][i] = v; refresh();
+      el.dataset.d = el.value; S[key][i] = v; refresh();
       if (v != null && (kind === "v" || t.length >= 2 || v >= 2 || t === "0")) focusNext(el);
     });
     el.addEventListener("blur", pad);
@@ -235,7 +239,7 @@ const Voltorb = (() => {
   }
 
   $("fClear").onclick = () => { S.cells.fill(0); refresh(); };
-  const reset = () => { S = blank(); order.forEach(el => { el.value = ""; }); refresh(); order[0].focus(); };
+  const reset = () => { S = blank(); order.forEach(el => { el.value = ""; delete el.dataset.d; }); refresh(); order[0].focus(); };
   $("fNew").onclick = reset;
   refresh();
   return { reset, solveBoard };

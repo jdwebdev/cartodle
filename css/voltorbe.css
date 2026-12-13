@@ -19,8 +19,10 @@ body:not([data-view="voltorb"]) #viewVoltorb { display:none; }
 .f-in { border:0; background:transparent; padding:0; margin:0; text-align:center; font:inherit; font-weight:800; min-width:0; width:100%; color:transparent; border-radius:0; }
 .f-in.p { position:absolute; left:0; top:6%; height:44%; font-size:18px; caret-color:#2b2a26; text-shadow:0 0 0 #2b2a26; }
 .f-in.p::placeholder { color:transparent; text-shadow:0 0 0 #b9b9b9; }
-.f-in.v { width:18px; height:100%; font-size:16px; caret-color:#fff; text-shadow:0 0 0 #fff; }
-.f-in.v::placeholder { color:transparent; text-shadow:0 0 0 #ffffffa0; }
+/* Nombre de Voltorbe : le texte est invisible et le chiffre (blanc cerné de noir) est une image SVG posée par voltorbe.js,
+   car le mode nuit de Brave grise un texte blanc. */
+.f-in.v { width:18px; height:100%; font-size:16px; caret-color:#fff; background-position:center; background-repeat:no-repeat; }
+.f-in.v::placeholder { color:transparent; }
 .f-in:focus { outline:2px solid #14261c; outline-offset:-2px; border-radius:6px; }
 .f-clue-v { position:absolute; left:0; right:0; top:57%; height:30%; display:flex; align-items:center; justify-content:center; gap:3px; }
 .f-vi { width:16px; height:16px; flex:none; }
