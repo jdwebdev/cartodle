@@ -8,15 +8,36 @@ const state = {
   found: 0 // n° du Pokémon confirmé avec « C'est le bon » (0 : pas encore trouvé)
 };
 const EXT_FIRST = 0, EXT_LAST = EXTENSIONS.length - 1;
-["extMin", "extMax"].forEach(id => {
-  const sel = $(id); let grp = null, cur = -1;
-  EXTENSIONS.forEach((e, k) => {
-    if (e[1] !== cur) { cur = e[1]; grp = document.createElement("optgroup"); grp.label = EXT_SERIES[cur]; sel.appendChild(grp); }
-    grp.appendChild(new Option(e[2] + " - " + e[0], k));
+// Extension Min / Max en deux listes : l'année, puis les extensions de cette année.
+// La valeur de la seconde liste reste l'index dans EXTENSIONS.
+const EXT_YEARS = [...new Set(EXTENSIONS.map(e => e[2]))];
+// Bornes des listes (index dans EXTENSIONS), resserrées à chaque tour validé.
+let extLo = EXT_FIRST, extHi = EXT_LAST;
+const firstOfYear = y => Math.max(extLo, EXTENSIONS.findIndex(e => e[2] === y));
+const lastOfYear = y => Math.min(extHi, EXTENSIONS.map(e => e[2]).lastIndexOf(y));
+// Choisit l'extension k : cale l'année et ne propose que les extensions de cette année, dans les bornes.
+function setExt(id, k) {
+  const sel = $(id), year = EXTENSIONS[k][2];
+  $(id + "Year").value = year;
+  sel.innerHTML = "";
+  EXTENSIONS.forEach((e, i) => { if (e[2] === year && i >= extLo && i <= extHi) sel.add(new Option(e[0], i)); });
+  sel.value = k;
+}
+// Ne propose plus que les années et les extensions de lo à hi (à faire suivre de setExt).
+function setExtBounds(lo, hi) {
+  extLo = lo; extHi = hi;
+  const years = EXT_YEARS.filter(y => y >= EXTENSIONS[lo][2] && y <= EXTENSIONS[hi][2]);
+  ["extMin", "extMax"].forEach(id => {
+    const sel = $(id + "Year");
+    sel.innerHTML = "";
+    years.forEach(y => sel.add(new Option(y, y)));
   });
-});
-$("extMin").value = EXT_FIRST;
-$("extMax").value = EXT_LAST;
+}
+function resetExt() {
+  setExtBounds(EXT_FIRST, EXT_LAST);
+  setExt("extMin", EXT_FIRST); setExt("extMax", EXT_LAST);
+}
+resetExt();
 // PV (filtre actif) : de 30 à 380 par pas de 10.
 const HP_FIRST = 30, HP_LAST = 380;
 const CARDS = (() => {
@@ -120,14 +141,27 @@ $("rarityMax").onchange = () => {
   render();
 };
 // Garde-fou : l'extension max reste toujours >= à l'extension min ; la liste se met à jour tout de suite.
+// Changer l'année prend la première extension de l'année (Min) ou la dernière (Max).
+$("extMinYear").onchange = () => {
+  const y = Number($("extMinYear").value);
+  setExt("extMin", firstOfYear(y));
+  if (Number($("extMax").value) < Number($("extMin").value)) setExt("extMax", lastOfYear(y));
+  render();
+};
+$("extMaxYear").onchange = () => {
+  const y = Number($("extMaxYear").value);
+  setExt("extMax", lastOfYear(y));
+  if (Number($("extMin").value) > Number($("extMax").value)) setExt("extMin", firstOfYear(y));
+  render();
+};
 $("extMin").onchange = () => {
-  if (Number($("extMax").value) < Number($("extMin").value))
-    $("extMax").value = $("extMin").value;
+  const k = Number($("extMin").value);
+  if (Number($("extMax").value) < k) setExt("extMax", k);
   render();
 };
 $("extMax").onchange = () => {
-  if (Number($("extMin").value) > Number($("extMax").value))
-    $("extMin").value = $("extMax").value;
+  const k = Number($("extMax").value);
+  if (Number($("extMin").value) > k) setExt("extMin", k);
   render();
 };
 function matches(p) {
@@ -402,7 +436,7 @@ const turns = [];
 const FILTER_SELECTS = ["extMin", "extMax", "hpMin", "hpMax", "rarityMin", "rarityMax"];
 function snapshot() {
   return { ref: state.ref, lo: state.lo, hi: state.hi, direction: state.direction, showOthers: state.showOthers,
-    types: [...state.selectedTypes], stages: [...state.selectedStages], selects: FILTER_SELECTS.map(id => $(id).value) };
+    types: [...state.selectedTypes], stages: [...state.selectedStages], extBounds: [extLo, extHi], selects: FILTER_SELECTS.map(id => $(id).value) };
 }
 function updateUndo() {
   $("undoBtn").disabled = !turns.length && !state.found;
@@ -414,7 +448,11 @@ function undoTurn() {
   state.ref = s.ref; state.lo = s.lo; state.hi = s.hi; state.direction = s.direction;
   state.showOthers = s.showOthers; $("showOthers").checked = s.showOthers;
   state.selectedTypes = new Set(s.types); state.selectedStages = new Set(s.stages);
-  FILTER_SELECTS.forEach((id, i) => { $(id).value = s.selects[i]; });
+  setExtBounds(...s.extBounds);
+  FILTER_SELECTS.forEach((id, i) => {
+    if (id === "extMin" || id === "extMax") setExt(id, Number(s.selects[i]));
+    else $(id).value = s.selects[i];
+  });
   paintRarity($("rarityMin")); paintRarity($("rarityMax"));
   $("lowerBtn").classList.toggle("selected", s.direction === "lower");
   $("higherBtn").classList.toggle("selected", s.direction === "higher");
@@ -432,6 +470,10 @@ function validateTurn() {
     return;
   }
   turns.push(snapshot()); updateUndo();
+  // Les listes d'extensions se limitent à l'intervalle choisi pour ce tour.
+  const kMin = Number($("extMin").value), kMax = Number($("extMax").value);
+  setExtBounds(kMin, kMax);
+  setExt("extMin", kMin); setExt("extMax", kMax);
   state.lo = lo; state.hi = hi;
   // Sélectionne automatiquement la ligne du milieu des résultats (comme un clic).
   const matching = state.pokemon.filter(matches)
@@ -464,7 +506,7 @@ function reset() {
   state.showOthers = false;
   $("showOthers").checked = false;
   resetRarity(); resetHp();
-  $("extMin").value = EXT_FIRST; $("extMax").value = EXT_LAST;
+  resetExt();
   $("lowerBtn").classList.add("selected");
   $("higherBtn").classList.remove("selected");
   renderTypeFilter(); renderStageFilter(); render();

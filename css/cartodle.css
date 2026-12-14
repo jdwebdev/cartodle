@@ -31,6 +31,14 @@
 .rarity-line .line-title { grid-column:1; grid-row:1 / span 2; align-self:center; font-size:10.5px; }
 .rarity-line .mm { text-transform:none; font-weight:600; }
 .rarity-line select { font-size:13px; padding:2px 6px; }
+/* Extension : une liste pour l'année, puis une pour les extensions de l'année. */
+.filter-line.ext-line { grid-template-columns:40px 26px 66px minmax(0,1fr); }
+.ext-line select { min-width:0; width:100%; }
+/* Desktop : panneau étroit, le titre passe au-dessus pour laisser la place au nom de l’extension. */
+@media(min-width:761px) {
+  .filter-line.ext-line { grid-template-columns:26px 72px minmax(0,1fr); }
+  .ext-line .line-title { grid-column:1 / -1; grid-row:auto; }
+}
 .rar-wrap { min-width:0; border-radius:5px; overflow:hidden; border:1px solid var(--border); background-size:100% 100%; }
 .rar-wrap select { background:transparent; color:#e5e5e5; filter:invert(1); border:none; width:100%; }
 .filter-line { display:grid; grid-template-columns:40px 1fr 1fr; gap:5px; align-items:center; margin-top:6px; }
@@ -125,6 +133,7 @@ button.pokemon-cards:hover { border-color:rgba(130,140,200,.4); }
   .arrow-btn { width:96px; height:42px; }
   .filter-line { margin-top:4px; }
   select, .rarity-line select { font-size:16px; padding:4px 8px; }
+  .filter-line.ext-line { grid-template-columns:40px 26px 80px minmax(0,1fr); }
   .type-chip { min-height:30px; font-size:14px; }
   .stage-chip { font-size:12px; padding:6px 2px; }
   .type-actions button { font-size:13px; padding:5px 2px; }
