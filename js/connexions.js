@@ -449,7 +449,7 @@ const Connexions = (() => {
   $("xPaste").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fillFromList(); } });
   $("xPaste").addEventListener("change", fillFromList);
   $("xGo").onclick = solve;
-  $("xReset").onclick = () => { resetAll(); inputs[0].focus(); };
+  $("xReset").onclick = () => { resetAll(); $("xPaste").focus(); };
 
   clearResults();
   setOpen(true);

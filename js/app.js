@@ -23,7 +23,7 @@ function setView(view) {
   if (view === "cartodle") render(); // recentre le listing une fois visible
 }
 // Au clic sur un onglet, Voisins, Connexions et Voltorbe placent le curseur dans leur premier champ.
-const FIRST_FIELD = { voisins: '#vRows [data-f="name"]', connexions: "#xGrid input", voltorb: "#fGrid input" };
+const FIRST_FIELD = { voisins: '#vRows [data-f="name"]', connexions: "#xPaste", voltorb: "#fGrid input" };
 document.querySelectorAll(".tab").forEach(b => {
   b.onclick = () => {
     setView(b.dataset.view);
