@@ -238,6 +238,49 @@ const Voltorb = (() => {
     adv.innerHTML = html;
   }
 
+  // Import du code HTML d'une grille (classes vf-*) : indices des lignes et colonnes, cases retournées.
+  // DOMParser ne lance aucun script et ne charge aucune ressource du code collé.
+  function parseBoard(text) {
+    const doc = new DOMParser().parseFromString(text, "text/html");
+    const b = blank();
+    const num = (el, sel, max) => {
+      const t = (el.querySelector(sel)?.textContent || "").trim();
+      return /^\d+$/.test(t) && +t <= max ? +t : null;
+    };
+    doc.querySelectorAll(".vf-clue").forEach(el => {
+      const m = (el.getAttribute("style") || "").match(/grid-area:\s*(\d)\s*\/\s*(\d)/);
+      if (!m) return;
+      const row = +m[1], col = +m[2], p = num(el, ".vf-clue-points", 15), v = num(el, ".vf-clue-voltorbs", 5);
+      if (col === 6 && row >= 1 && row <= 5) { b.rp[row - 1] = p; b.rv[row - 1] = v; }
+      else if (row === 6 && col >= 1 && col <= 5) { b.cp[col - 1] = p; b.cv[col - 1] = v; }
+    });
+    if ([...b.rp, ...b.rv, ...b.cp, ...b.cv].includes(null)) return null;
+    doc.querySelectorAll(".vf-tile.is-up[data-tile]").forEach(el => {
+      const i = +el.dataset.tile, x = num(el, ".vf-front", 3);
+      if (i >= 0 && i < 25 && x) b.cells[i] = x;
+    });
+    return b;
+  }
+  function importBoard(text) {
+    const b = parseBoard(text);
+    if (!b) { adv.textContent = "Code non reconnu : les 10 indicateurs de la grille sont introuvables."; return; }
+    S = b;
+    // « order » : points puis Voltorbe de chaque ligne, puis de chaque colonne.
+    [["rp", "rv"], ["cp", "cv"]].forEach(([kp, kv], side) => {
+      for (let i = 0; i < 5; i++) {
+        const p = order[side * 10 + i * 2], v = order[side * 10 + i * 2 + 1];
+        p.value = String(S[kp][i]).padStart(2, "0");
+        v.value = v.dataset.d = String(S[kv][i]);
+      }
+    });
+    refresh();
+  }
+  $("fPaste").addEventListener("paste", e => { e.preventDefault(); importBoard(e.clipboardData.getData("text/plain")); });
+  $("fPaste").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault(); importBoard($("fPaste").value); $("fPaste").value = "";
+  });
+
   $("fClear").onclick = () => { S.cells.fill(0); refresh(); };
   const reset = () => { S = blank(); order.forEach(el => { el.value = ""; delete el.dataset.d; }); refresh(); order[0].focus(); };
   $("fNew").onclick = reset;

@@ -54,6 +54,7 @@
 .v-links li { break-inside:avoid; }
 .v-links em { color:var(--accent); font-style:normal; }
 .v-none { color:#ff9a9a; }
+.v-paste { width:100%; box-sizing:border-box; margin-bottom:10px; }
 .v-backdrop, .v-close { display:none; }
 /* Desktop : la saisie est seule au centre, la solution s’ouvre en fenêtre modale au milieu de l’écran. */
 @media(min-width:761px) {

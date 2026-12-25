@@ -317,6 +317,43 @@ const Voisins = (() => {
   }
   $("vReset").onclick = () => { resetAll(); field(rowsEl.children[0], "name").focus(); };
 
+  // Import du code HTML des 9 cartes : chaque carte porte un libellé
+  // « Nom : Type, Type, génération N, lignée X ». DOMParser ne lance aucun script et ne charge aucune image.
+  const typeId = new Map(VTYPES.map(([id, label]) => [normName(label), id]));
+  typeId.set(normName("Électrique"), "electric");
+  function parseCards(text) {
+    const doc = new DOMParser().parseFromString(text, "text/html");
+    const cards = [];
+    doc.querySelectorAll("[aria-label]").forEach(el => {
+      const m = el.getAttribute("aria-label").match(/^(.+?) : (.+), génération (\d), lignée (.+)$/);
+      if (!m) return;
+      const types = m[2].split(",").map(t => typeId.get(normName(t.trim()))).filter(Boolean);
+      cards.push({ name: m[1].trim(), types, gen: +m[3], lin: m[4].trim() });
+    });
+    return cards.length === 9 ? cards : null;
+  }
+  function importCards(text) {
+    const cards = parseCards(text);
+    if (!cards) return false;
+    picker = null;
+    cards.forEach((c, i) => setRow(rowsEl.children[i], c));
+    clearResults(); updateDeg(); setOpen(true);
+    $("vPaste").value = "";
+    $("vPaste").placeholder = "Ou collez ici le code des 9 cartes";
+    $("vGo").focus();
+    return true;
+  }
+  // Message d'échec dans le champ : le panneau « Solution » est masqué sur desktop.
+  function pasteCards(text) {
+    if (importCards(text)) return;
+    $("vPaste").value = "";
+    $("vPaste").placeholder = "Code non reconnu : il faut les 9 cartes";
+  }
+  $("vPaste").addEventListener("paste", e => { e.preventDefault(); pasteCards(e.clipboardData.getData("text/plain")); });
+  $("vPaste").addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); pasteCards($("vPaste").value); }
+  });
+
   rowTypes.forEach((_, i) => renderTypes(i)); // emplacements / bouton « + Type » dès l'arrivée
   updateDeg(); // les 9 cartes démarrent vides
   setOpen(true);
