@@ -6,6 +6,8 @@
 .type-actions { display:flex; gap:5px; margin-bottom:5px; }
 .type-actions button { flex:1; font-size:11px; padding:3px 2px; }
 .type-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+/* Champ d'import d'un essai : occupe la case libre à droite du dernier type. */
+.type-grid .try-paste { box-sizing:border-box; padding:0 6px; text-align:center; }
 .type-chip {
   border:2px solid transparent; border-radius:6px; min-height:23px;
   padding:2px 4px; font-size:12px; font-weight:750; line-height:1.1;

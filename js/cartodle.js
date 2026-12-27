@@ -170,7 +170,8 @@ function matches(p) {
 }
 
 function renderTypeFilter() {
-  $("typeFilters").innerHTML = "";
+  const paste = $("tryPaste"); // reste dans la grille, après les types
+  $("typeFilters").querySelectorAll(".type-chip").forEach(b => b.remove());
   TCG.forEach(t => {
     const b = document.createElement("button");
     b.className = "type-chip" + (state.selectedTypes.has(t) ? " active" : "");
@@ -184,7 +185,7 @@ function renderTypeFilter() {
       else state.selectedTypes.add(t);
       renderTypeFilter(); render();
     };
-    $("typeFilters").appendChild(b);
+    $("typeFilters").insertBefore(b, paste);
   });
 }
 
@@ -422,13 +423,14 @@ function copyText(text) {
 }
 let toastTimer = 0;
 function copyName(name) {
-  copyText(name).then(ok => {
-    const toast = $("toast");
-    toast.textContent = ok ? name + " copié" : "Copie impossible";
-    toast.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("show"), 1400);
-  });
+  copyText(name).then(ok => showToast(ok ? name + " copié" : "Copie impossible"));
+}
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 1400);
 }
 
 // Historique des tours : l'état (intervalle, n°, direction, filtres) tel qu'il était à chaque validation.
@@ -487,6 +489,112 @@ function validateTurn() {
   render();
 }
 
+// Import d'un essai copié sur le jeu : il règle les filtres (sans valider le tour). Deux formats :
+// le code HTML (complet, avec les couleurs) ou le texte seul (moins détaillé, voir parseTryText).
+// Une case verte (#4ade80) est juste, une case au fond neutre (bg-panel-2) est fausse, une case orange
+// (≈) est « presque » juste : même série d'extensions, un type en commun, PV à 20 près, même niveau
+// de rareté. La flèche « (plus) » ou « (moins) » resserre encore. L'illustrateur est ignoré.
+function parseTryHtml(text) {
+  const doc = new DOMParser().parseFromString(text, "text/html"), out = {};
+  doc.querySelectorAll("[title]").forEach(el => {
+    const m = el.title.match(/^(Pokémon|Type|Stade|PV|Rareté|Extension) : ([^·]+)/);
+    if (!m) return;
+    const arrow = (el.querySelector(".sr-only")?.textContent || "").match(/plus|moins/);
+    out[m[1]] = { value: m[2].trim(), dir: arrow ? arrow[0] : "", ok: el.classList.contains("bg-[#4ade80]"), close: el.classList.contains("bg-[#fbbf24]"), wrong: el.classList.contains("bg-panel-2"), text: el.textContent };
+  });
+  return out;
+}
+// Texte seul : un intitulé par case, puis sa valeur, avec « ≈ » et « (plus) » ou « (moins) » éventuels.
+// Les couleurs sont perdues. N°, PV, rareté, extension : sans flèche ni ≈, la valeur est juste. Type et
+// stade : sans ≈, on ne sait pas s'ils sont justes ou faux, on n'en tire rien.
+function parseTryText(text) {
+  const blocks = {}, out = {};
+  let lines = null;
+  text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const label = l.match(/^(Pokémon|Type|Stade|PV|Rareté|Extension|Illustrateur)(\s*≈)?$/);
+    if (label) { lines = blocks[label[1]] = label[2] ? ["≈"] : []; }
+    else lines?.push(l);
+  });
+  Object.entries(blocks).forEach(([key, list]) => {
+    const all = list.join("\n"), dir = all.match(/\((plus|moins)\)/)?.[1] || "", close = all.includes("≈");
+    const values = list.filter(l => !/^(≈|\((plus|moins)\))$/.test(l));
+    const known = key !== "Type" && key !== "Stade" && !close;
+    out[key] = { value: (key === "Type" ? values.join(",") : values[0]) || "", dir, close, ok: known && !dir, wrong: known && !!dir, text: all };
+  });
+  return out;
+}
+const parseTry = text => /<[a-z]+[\s>]/i.test(text) ? parseTryHtml(text) : parseTryText(text);
+// Resserre [lo, hi] d'après un indice sur la valeur v (les valeurs sont espacées de step).
+// near : la plage [min, max] des valeurs « presque » justes.
+function narrow(lo, hi, hint, v, step = 1, near = [lo, hi]) {
+  if (hint.ok) return [Math.max(lo, v), Math.min(hi, v)];
+  if (hint.close) [lo, hi] = [Math.max(lo, near[0]), Math.min(hi, near[1])];
+  if (hint.dir === "plus") return [Math.max(lo, v + step), hi];
+  if (hint.dir === "moins") return [lo, Math.min(hi, v - step)];
+  return [lo, hi];
+}
+// Applique l'essai aux filtres. Renvoie un message d'erreur, ou "" si tout est appliqué.
+function importTry(text) {
+  const t = parseTry(text), num = Number(t.Pokémon?.text.match(/n°\s*(\d+)/)?.[1]);
+  if (!state.pokemon.some(p => p.num === num)) return "Essai non reconnu";
+  let hp = [Number($("hpMin").value), Number($("hpMax").value)];
+  let rar = [Number($("rarityMin").value), Number($("rarityMax").value)];
+  let ext = [Number($("extMin").value), Number($("extMax").value)];
+  if (t.PV) hp = narrow(...hp, t.PV, Number(t.PV.value), 10, [Number(t.PV.value) - 20, Number(t.PV.value) + 20]);
+  if (t["Rareté"]) {
+    const tier = RARITY_TIER[RARITY_NAMES.findIndex(n => normName(n) === normName(t["Rareté"].value))];
+    // Commune (1) et Peu commune (2) sont sûres (presque : même niveau). Au-dessus, les raretés du jeu
+    // sont trop ambiguës : on retient seulement Min = Rare (3), sauf si la cible est plus courante.
+    // Promo (niveau 0) est hors échelle : rien à en tirer.
+    const hint = t["Rareté"];
+    if (tier === 1 || tier === 2) rar = narrow(...rar, { ...hint, ok: hint.ok || hint.close }, tier);
+    else if (tier > 2 && (hint.ok || hint.close || hint.dir === "plus") && hint.dir !== "moins") rar = [Math.max(rar[0], 3), rar[1]];
+  }
+  if (t.Extension) {
+    // La flèche porte sur la date de sortie : EXTENSIONS est rangé dans cet ordre.
+    const k = EXTENSIONS.findIndex(e => normName(e[0]) === normName(t.Extension.value));
+    if (k >= 0) {
+      const serie = EXTENSIONS.map((e, i) => e[1] === EXTENSIONS[k][1] ? i : -1).filter(i => i >= 0);
+      ext = narrow(...ext, t.Extension, k, 1, [serie[0], serie[serie.length - 1]]);
+    }
+  }
+  // Type et stade : juste, on ne garde que lui ; faux, on le décoche. Type « presque » : un des types proposés.
+  const sift = (set, hint, names) => {
+    if (!hint || !(hint.ok || hint.wrong)) return set;
+    const found = names.filter(Boolean);
+    return new Set([...set].filter(x => found.includes(x) === hint.ok));
+  };
+  const types = sift(state.selectedTypes, t.Type && { ...t.Type, ok: t.Type.ok || t.Type.close },
+    (t.Type?.value || "").split(/[,\/]/).map(v => TCG.find(n => normName(n) === normName(v))));
+  const stage = normName(t.Stade?.value);
+  const stages = sift(state.selectedStages, t.Stade,
+    [STAGES.find(s => normName(s) === stage.replace(/^de /, "")) || "Autre"]);
+  if (hp[0] > hp[1] || rar[0] > rar[1] || ext[0] > ext[1] || !types.size || !stages.size)
+    return "Essai incompatible avec les filtres";
+
+  state.ref = num;
+  if (t.Pokémon.dir) state.direction = t.Pokémon.dir === "plus" ? "higher" : "lower";
+  if (t.Pokémon.ok) { state.found = num; state.pokemon.forEach(p => { if (p.num === num) expanded.add(p.id); }); }
+  $("lowerBtn").classList.toggle("selected", state.direction === "lower");
+  $("higherBtn").classList.toggle("selected", state.direction === "higher");
+  state.selectedTypes = types; state.selectedStages = stages;
+  [$("hpMin").value, $("hpMax").value] = hp;
+  [$("rarityMin").value, $("rarityMax").value] = rar;
+  paintRarity($("rarityMin")); paintRarity($("rarityMax"));
+  setExt("extMin", ext[0]); setExt("extMax", ext[1]);
+  startCenter = true; // centre le listing sur le Pokémon de l'essai
+  renderTypeFilter(); renderStageFilter(); render();
+  return "";
+}
+function submitTry(text) {
+  const error = importTry(text);
+  $("tryPaste").value = "";
+  if (error) showToast(error);
+  else $("validateBtn").focus({ preventScroll: true });
+}
+$("tryPaste").addEventListener("paste", e => { e.preventDefault(); submitTry(e.clipboardData.getData("text")); });
+$("tryPaste").addEventListener("keydown", e => { if (e.key === "Enter") submitTry($("tryPaste").value); });
+
 // Mobile : section des filtres enroulable / déroulable (sans effet sur desktop).
 function setFiltersOpen(open) {
   document.body.classList.toggle("filters-open", open);
@@ -505,6 +613,7 @@ function reset() {
   state.selectedTypes = new Set(TCG); state.selectedStages = new Set(STAGES);
   state.showOthers = false;
   $("showOthers").checked = false;
+  $("tryPaste").value = "";
   resetRarity(); resetHp();
   resetExt();
   $("lowerBtn").classList.add("selected");
