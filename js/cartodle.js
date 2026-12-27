@@ -507,12 +507,14 @@ function parseTryHtml(text) {
 // Texte seul : un intitulé par case, puis sa valeur, avec « ≈ » et « (plus) » ou « (moins) » éventuels.
 // Les couleurs sont perdues. N°, PV, rareté, extension : sans flèche ni ≈, la valeur est juste. Type et
 // stade : sans ≈, on ne sait pas s'ils sont justes ou faux, on n'en tire rien.
+const TRY_LABELS = ["Pokémon", "Type", "Stade", "PV", "Rareté", "Extension", "Illustrateur"];
 function parseTryText(text) {
   const blocks = {}, out = {};
   let lines = null;
   text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
-    const label = l.match(/^(Pokémon|Type|Stade|PV|Rareté|Extension|Illustrateur)(\s*≈)?$/);
-    if (label) { lines = blocks[label[1]] = label[2] ? ["≈"] : []; }
+    // Safari (iOS) copie les intitulés en majuscules, comme ils sont affichés.
+    const word = normName(l.replace("≈", "")), label = TRY_LABELS.find(n => normName(n) === word);
+    if (label) { lines = blocks[label] = l.includes("≈") ? ["≈"] : []; }
     else lines?.push(l);
   });
   Object.entries(blocks).forEach(([key, list]) => {
