@@ -7,20 +7,26 @@ const state = {
   showOthers: false, pokemon: [], loaded: false,
   found: 0 // n° du Pokémon confirmé avec « C'est le bon » (0 : pas encore trouvé)
 };
-const EXT_FIRST = 0, EXT_LAST = EXTENSIONS.length - 1;
+// Les extensions du jeu mobile Pokémon Pocket ne font pas partie de Cartodle : ni listes, ni cartes.
+const POCKET = EXT_SERIES.indexOf("Pokémon Pocket");
+const inGame = i => EXTENSIONS[i][1] !== POCKET;
+const EXT_GAME = EXTENSIONS.map((_, i) => i).filter(inGame);
+const EXT_FIRST = EXT_GAME[0], EXT_LAST = EXT_GAME[EXT_GAME.length - 1];
 // Extension Min / Max en deux listes : l'année, puis les extensions de cette année.
 // La valeur de la seconde liste reste l'index dans EXTENSIONS.
-const EXT_YEARS = [...new Set(EXTENSIONS.map(e => e[2]))];
+const EXT_YEARS = [...new Set(EXT_GAME.map(i => EXTENSIONS[i][2]))];
 // Bornes des listes (index dans EXTENSIONS), resserrées à chaque tour validé.
 let extLo = EXT_FIRST, extHi = EXT_LAST;
-const firstOfYear = y => Math.max(extLo, EXTENSIONS.findIndex(e => e[2] === y));
-const lastOfYear = y => Math.min(extHi, EXTENSIONS.map(e => e[2]).lastIndexOf(y));
+// Extensions proposées pour l'année y, dans les bornes.
+const ofYear = y => EXT_GAME.filter(i => EXTENSIONS[i][2] === y && i >= extLo && i <= extHi);
+const firstOfYear = y => ofYear(y)[0];
+const lastOfYear = y => ofYear(y).pop();
 // Choisit l'extension k : cale l'année et ne propose que les extensions de cette année, dans les bornes.
 function setExt(id, k) {
   const sel = $(id), year = EXTENSIONS[k][2];
   $(id + "Year").value = year;
   sel.innerHTML = "";
-  EXTENSIONS.forEach((e, i) => { if (e[2] === year && i >= extLo && i <= extHi) sel.add(new Option(e[0], i)); });
+  ofYear(year).forEach(i => sel.add(new Option(EXTENSIONS[i][0], i)));
   sel.value = k;
 }
 // Ne propose plus que les années et les extensions de lo à hi (à faire suivre de setExt).
@@ -60,7 +66,7 @@ function cardsOf(num, lo, hi, hpLo, hpHi, typeMask, stageMask, rarLo = 1, rarHi 
   for (let i = 0; i < a.length; i += 2) {
     const k = a[i], stage = k % 16, q = (k - stage) / 16, tm = q % 2048, r = (q - tm) / 2048, h = r % 40, e = (r - h) / 40;
     const b = Math.max(0, Math.min(35, h - 3));
-    if (e >= lo && e <= hi && b >= bl && b <= bh && (tm & typeMask) && (stageMask >> CARD_STAGE_CLASS[stage] & 1)) {
+    if (e >= lo && e <= hi && inGame(e) && b >= bl && b <= bh && (tm & typeMask) && (stageMask >> CARD_STAGE_CLASS[stage] & 1)) {
       const rar = CARD_B64.indexOf(CARD_RARITY[num - 1][i / 2]), tier = RARITY_TIER[rar];
       if (tier && (tier < rarLo || tier > rarHi)) continue;
       out.push(cardOf(k, a[i + 1], rar));
@@ -571,6 +577,8 @@ function importTry(text) {
   const stage = normName(t.Stade?.value);
   const stages = sift(state.selectedStages, t.Stade,
     [STAGES.find(s => normName(s) === stage.replace(/^de /, "")) || "Autre"]);
+  // Une borne tombée sur une extension Pocket passe à la suivante (Min) ou à la précédente (Max).
+  ext = [EXT_GAME.find(i => i >= ext[0]), EXT_GAME.filter(i => i <= ext[1]).pop()];
   if (hp[0] > hp[1] || rar[0] > rar[1] || ext[0] > ext[1] || !types.size || !stages.size)
     return "Essai incompatible avec les filtres";
 
