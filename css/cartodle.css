@@ -6,6 +6,11 @@
 .type-actions { display:flex; gap:5px; margin-bottom:5px; }
 .type-actions button { flex:1; font-size:11px; padding:3px 2px; }
 .type-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+/* Filtre illustrateur : posé par l'import seulement, la ligne n'apparaît que s'il est actif. */
+.illus-line { display:flex; align-items:center; gap:6px; margin-bottom:6px; padding:3px 4px 3px 8px; border:1px solid var(--border); border-radius:5px; font-size:12px; }
+.illus-line[hidden] { display:none; }
+.illus-line span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.illus-line button { flex:none; padding:1px 8px; font-size:12px; }
 /* Champ d'import d'un essai : occupe la case libre à droite du dernier type. */
 .type-grid .try-paste { box-sizing:border-box; padding:0 6px; text-align:center; }
 .type-chip {

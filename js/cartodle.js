@@ -5,6 +5,7 @@ const state = {
   ref: 511, lo: 1, hi: 1025, direction: "lower",
   selectedTypes: new Set(TCG), selectedStages: new Set(STAGES),
   showOthers: false, pokemon: [], loaded: false,
+  illus: 0, illusOut: new Set(), // illustrateur juste (rang dans ILLUSTRATORS, à partir de 1) ou illustrateurs écartés
   found: 0 // n° du Pokémon confirmé avec « C'est le bon » (0 : pas encore trouvé)
 };
 // Les extensions du jeu mobile Pokémon Pocket ne font pas partie de Cartodle : ni listes, ni cartes.
@@ -56,6 +57,9 @@ function cardOf(key, tpl, rar) {
   const stage = key % 16, q = (key - stage) / 16, types = q % 2048, r = (q - types) / 2048, hp10 = r % 40;
   return { set: (r - hp10) / 40, hp: hp10 * 10, types, stage, tpl, rar };
 }
+// Nom d'illustrateur ramené à une clé : sans casse, accents, espaces ni ponctuation.
+const illusKey = s => normName(s).replace(/[^a-z0-9]/g, "");
+const illusId = name => ILLUSTRATORS.findIndex(n => illusKey(n) === illusKey(name)) + 1;
 // Cartes de l'espèce dans les extensions lo..hi (index), l'intervalle de PV hpLo..hpHi, dont un des types est dans typeMask
 // et dont le stade (classe 0 Base, 1 Niveau 1, 2 Niveau 2, 3 Autre) est dans stageMask. Moins de 30 PV compte comme 30, 380 et plus comme 380.
 // Rareté (rarLo..rarHi, niveaux de RARITIES) : garde les cartes dont le niveau est dans l'intervalle. Les cartes hors échelle
@@ -69,6 +73,9 @@ function cardsOf(num, lo, hi, hpLo, hpHi, typeMask, stageMask, rarLo = 1, rarHi 
     if (e >= lo && e <= hi && inGame(e) && b >= bl && b <= bh && (tm & typeMask) && (stageMask >> CARD_STAGE_CLASS[stage] & 1)) {
       const rar = CARD_B64.indexOf(CARD_RARITY[num - 1][i / 2]), tier = RARITY_TIER[rar];
       if (tier && (tier < rarLo || tier > rarHi)) continue;
+      // Illustrateur : une carte sans illustrateur connu (0) reste toujours visible.
+      const il = CARD_B64.indexOf(CARD_ILLUS[num - 1][i]) * 64 + CARD_B64.indexOf(CARD_ILLUS[num - 1][i + 1]);
+      if (il && ((state.illus && il !== state.illus) || state.illusOut.has(il))) continue;
       out.push(cardOf(k, a[i + 1], rar));
     }
   }
@@ -254,6 +261,10 @@ function render() {
     tg.style.color = fg; tg.style.borderColor = fg === "#ffffff" ? "rgba(255,255,255,.35)" : "rgba(0,0,0,.3)";
     const k = ink(fg); sm.style.color = k.color; sm.style.textShadow = k.shadow;
   }
+  $("illusLine").hidden = !state.illus && !state.illusOut.size;
+  $("illusText").textContent = state.illus ? "Illustrateur : " + ILLUSTRATORS[state.illus - 1]
+    : "Illustrateurs écartés : " + state.illusOut.size;
+  $("illusText").title = [...state.illusOut].map(i => ILLUSTRATORS[i - 1]).join(", ");
   const rows = $("rows"); rows.innerHTML = "";
   if (!state.loaded) {
     $("count").textContent = "Chargement…";
@@ -453,6 +464,7 @@ const turns = [];
 const FILTER_SELECTS = ["extMin", "extMax", "hpMin", "hpMax", "rarityMin", "rarityMax"];
 function snapshot() {
   return { ref: state.ref, lo: state.lo, hi: state.hi, direction: state.direction, showOthers: state.showOthers,
+    illus: state.illus, illusOut: [...state.illusOut],
     types: [...state.selectedTypes], stages: [...state.selectedStages], extBounds: [extLo, extHi], selects: FILTER_SELECTS.map(id => $(id).value) };
 }
 function updateUndo() {
@@ -464,6 +476,7 @@ function undoTurn() {
   if (!s) return;
   state.ref = s.ref; state.lo = s.lo; state.hi = s.hi; state.direction = s.direction;
   state.showOthers = s.showOthers; $("showOthers").checked = s.showOthers;
+  state.illus = s.illus; state.illusOut = new Set(s.illusOut);
   state.selectedTypes = new Set(s.types); state.selectedStages = new Set(s.stages);
   setExtBounds(...s.extBounds);
   FILTER_SELECTS.forEach((id, i) => {
@@ -508,11 +521,11 @@ function validateTurn() {
 // le code HTML (complet, avec les couleurs) ou le texte seul (moins détaillé, voir parseTryText).
 // Une case verte (#4ade80) est juste, une case au fond neutre (bg-panel-2) est fausse, une case orange
 // (≈) est « presque » juste : même série d'extensions, un type en commun, PV à 20 près, même niveau
-// de rareté. La flèche « (plus) » ou « (moins) » resserre encore. L'illustrateur est ignoré.
+// de rareté. La flèche « (plus) » ou « (moins) » resserre encore. L'illustrateur vert ou faux filtre aussi les cartes.
 function parseTryHtml(text) {
   const doc = new DOMParser().parseFromString(text, "text/html"), out = {};
   doc.querySelectorAll("[title]").forEach(el => {
-    const m = el.title.match(/^(Pokémon|Type|Stade|PV|Rareté|Extension) : ([^·]+)/);
+    const m = el.title.match(/^(Pokémon|Type|Stade|PV|Rareté|Extension|Illustrateur) : ([^·]+)/);
     if (!m) return;
     const arrow = (el.querySelector(".sr-only")?.textContent || "").match(/plus|moins/);
     out[m[1]] = { value: m[2].trim(), dir: arrow ? arrow[0] : "", ok: el.classList.contains("bg-[#4ade80]"), close: el.classList.contains("bg-[#fbbf24]"), wrong: el.classList.contains("bg-panel-2"), text: el.textContent };
@@ -521,7 +534,7 @@ function parseTryHtml(text) {
 }
 // Texte seul : un intitulé par case, puis sa valeur, avec « ≈ » et « (plus) » ou « (moins) » éventuels.
 // Les couleurs sont perdues. N°, PV, rareté, extension : sans flèche ni ≈, la valeur est juste. Type et
-// stade : sans ≈, on ne sait pas s'ils sont justes ou faux, on n'en tire rien.
+// stade, illustrateur : sans ≈, on ne sait pas s'ils sont justes ou faux, on n'en tire rien.
 const TRY_LABELS = ["Pokémon", "Type", "Stade", "PV", "Rareté", "Extension", "Illustrateur"];
 function parseTryText(text) {
   const blocks = {}, out = {};
@@ -535,7 +548,7 @@ function parseTryText(text) {
   Object.entries(blocks).forEach(([key, list]) => {
     const all = list.join("\n"), dir = all.match(/\((plus|moins)\)/)?.[1] || "", close = all.includes("≈");
     const values = list.filter(l => !/^(≈|\((plus|moins)\))$/.test(l));
-    const known = key !== "Type" && key !== "Stade" && !close;
+    const known = !["Type", "Stade", "Illustrateur"].includes(key) && !close;
     out[key] = { value: (key === "Type" ? values.join(",") : values[0]) || "", dir, close, ok: known && !dir, wrong: known && !!dir, text: all };
   });
   return out;
@@ -586,6 +599,16 @@ function importTry(text) {
   const stage = normName(t.Stade?.value);
   const stages = sift(state.selectedStages, t.Stade,
     [STAGES.find(s => normName(s) === stage.replace(/^de /, "")) || "Autre"]);
+  // Illustrateur : juste, on ne garde que ses cartes ; faux, on les écarte. Nom inconnu : rien à en tirer.
+  let illus = state.illus;
+  const illusOut = new Set(state.illusOut), artist = t.Illustrateur && illusId(t.Illustrateur.value);
+  if (artist && t.Illustrateur.ok) {
+    if ((illus && illus !== artist) || illusOut.has(artist)) return "Essai incompatible avec les filtres";
+    illus = artist;
+  } else if (artist && t.Illustrateur.wrong) {
+    if (illus === artist) return "Essai incompatible avec les filtres";
+    illusOut.add(artist);
+  }
   // Une borne tombée sur une extension Pocket passe à la suivante (Min) ou à la précédente (Max).
   ext = [EXT_GAME.find(i => i >= ext[0]), EXT_GAME.filter(i => i <= ext[1]).pop()];
   if (hp[0] > hp[1] || rar[0] > rar[1] || ext[0] > ext[1] || !types.size || !stages.size)
@@ -597,6 +620,7 @@ function importTry(text) {
   $("lowerBtn").classList.toggle("selected", state.direction === "lower");
   $("higherBtn").classList.toggle("selected", state.direction === "higher");
   state.selectedTypes = types; state.selectedStages = stages;
+  state.illus = illus; state.illusOut = illusOut;
   [$("hpMin").value, $("hpMax").value] = hp;
   [$("rarityMin").value, $("rarityMax").value] = rar;
   paintRarity($("rarityMin")); paintRarity($("rarityMax"));
@@ -632,6 +656,7 @@ function reset() {
   state.selectedTypes = new Set(TCG); state.selectedStages = new Set(STAGES);
   state.showOthers = false;
   $("showOthers").checked = false;
+  state.illus = 0; state.illusOut = new Set();
   $("tryPaste").value = "";
   resetRarity(); resetHp();
   resetExt();
@@ -651,6 +676,7 @@ $("higherBtn").onclick = () => {
   $("lowerBtn").classList.remove("selected");
 };
 $("validateBtn").onclick = validateTurn;
+$("illusClear").onclick = () => { state.illus = 0; state.illusOut = new Set(); render(); };
 // « C'est le bon » : ne garde que le Pokémon sélectionné et déplie ses cartes ; un second appui rétablit la liste.
 $("foundBtn").onclick = () => {
   state.found = state.found ? 0 : state.ref;

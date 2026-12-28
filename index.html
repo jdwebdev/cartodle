@@ -79,6 +79,11 @@
       </div>
     </section>
 
+    <div id="illusLine" class="illus-line" hidden>
+      <span id="illusText"></span>
+      <button id="illusClear" type="button" aria-label="Retirer le filtre illustrateur" title="Retirer le filtre illustrateur">✕</button>
+    </div>
+
     <div class="turn-actions">
       <button id="validateBtn" class="primary full">Valider le tour</button>
       <button id="undoBtn" class="full" disabled aria-label="Annuler le dernier tour" title="Annuler le dernier tour"><span class="undo-ico" aria-hidden="true"></span></button>
@@ -192,6 +197,7 @@
 <!-- Ordre de chargement important : données, outils communs, vues, puis démarrage. -->
 <script src="js/donnees/pokedex.js"></script>
 <script src="js/donnees/cartes.js"></script>
+<script src="js/donnees/illustrateurs.js"></script>
 <script src="js/donnees/connexions.js"></script>
 <script src="js/commun.js"></script>
 <script src="js/cartodle.js"></script>
