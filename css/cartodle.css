@@ -113,6 +113,9 @@ button.pokemon-cards:hover { border-color:rgba(130,140,200,.4); }
 .cs-row { display:grid; grid-template-columns:minmax(0,1.3fr) 105px 34px 38px minmax(0,1.2fr); gap:6px; align-items:center; padding:3px 0; font-size:12px; border-bottom:1px solid var(--rowline); }
 .cs-head { position:sticky; top:0; background-image:var(--sub-img); background-size:100% 100%; color:transparent; text-shadow:0 0 0 #8d93a6; font-size:10.5px; font-weight:700; text-transform:uppercase; z-index:1; }
 .cs-name { min-width:0; display:flex; align-items:center; gap:5px; }
+.cs-card { cursor:pointer; }
+.cs-card:active { background:var(--rowline); }
+@media(hover:hover) { .cs-card:hover { background:var(--rowline); } }
 .cs-n { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cs-stage { flex:none; padding:0 5px; border-radius:4px; background-image:var(--stage-img); background-size:100% 100%; color:transparent; text-shadow:0 0 0 #cfd6ff; font-style:normal; font-size:10px; font-weight:700; }
 .cs-types { display:flex; gap:3px; flex-wrap:wrap; }

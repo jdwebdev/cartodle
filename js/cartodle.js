@@ -379,8 +379,17 @@ function buildCardSub(p) {
       const tag = CARD_STAGE_CLASS[c.stage] !== normal ? `<em class="cs-stage">${CARD_STAGE_LABEL[c.stage]}</em>` : "";
       const types = TCG.filter((_, i) => c.types & (1 << i)).map(tcgBadge).join("");
       const ext = EXTENSIONS[c.set];
-      return `<div class="cs-row"><span class="cs-name"><span class="cs-n" title="${esc(name)}">${esc(name)}</span>${tag}</span><span class="cs-types">${types}</span><span class="cs-hp">${c.hp}</span><span class="cs-rar" title="${esc(RARITY_NAMES[c.rar])}" role="img" aria-label="${esc(RARITY_NAMES[c.rar])}">${rarityIcon(RARITY_TIER[c.rar])}</span><span class="cs-ext" title="${ext[2]} - ${esc(ext[0])}">${ext[2]} - ${esc(ext[0])}</span></div>`;
+      return `<div class="cs-row cs-card" role="button" tabindex="0" title="Copier le nom et l’année" data-copy="${esc(base)} ${ext[2]}"><span class="cs-name"><span class="cs-n" title="${esc(name)}">${esc(name)}</span>${tag}</span><span class="cs-types">${types}</span><span class="cs-hp">${c.hp}</span><span class="cs-rar" title="${esc(RARITY_NAMES[c.rar])}" role="img" aria-label="${esc(RARITY_NAMES[c.rar])}">${rarityIcon(RARITY_TIER[c.rar])}</span><span class="cs-ext" title="${ext[2]} - ${esc(ext[0])}">${ext[2]} - ${esc(ext[0])}</span></div>`;
     }).join("");
+  // Toucher une carte copie « nom année » ; le symbole de rareté garde son propre toucher.
+  const copyRow = e => {
+    const row = e.target.closest(".cs-card");
+    if (!row || e.target.closest(".cs-rar")) return false;
+    copyName(row.dataset.copy);
+    return true;
+  };
+  div.onclick = copyRow;
+  div.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && copyRow(e)) e.preventDefault(); };
   return div;
 }
 
