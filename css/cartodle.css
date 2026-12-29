@@ -163,3 +163,5 @@ button.pokemon-cards:hover { border-color:rgba(130,140,200,.4); }
   .cs-types .type-badge { font-size:8.5px; padding:1px 3px; }
   .cs-ext { white-space:normal; line-height:1.25; }
 }
+/* Mobile : le filtre illustrateur agit sans sa ligne (place comptée). */
+@media(max-width:760px) { .illus-line { display:none; } }
